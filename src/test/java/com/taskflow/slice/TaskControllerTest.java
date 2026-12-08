@@ -21,10 +21,12 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
 import static org.hamcrest.Matchers.matchesPattern;
+import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -86,6 +88,29 @@ class TaskControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].title").value("Primera"));
+    }
+
+    @Test
+    void getOverdueTasks_retorna200ConIdYTitleDeLasTareasDelServicio() throws Exception {
+        when(taskService.vencidas()).thenReturn(List.of(
+                tareaConFecha(2L, "Tarea vencida", LocalDate.now().minusDays(3))));
+
+        mockMvc.perform(get("/tasks/overdue"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(2))
+                .andExpect(jsonPath("$[0].title").value("Tarea vencida"));
+    }
+
+    @Test
+    void getUnassignedTasks_retorna200ConIdYAssigneeNulo() throws Exception {
+        Task sinResponsable = new Task(7L, "Tarea sin responsable", "desc",
+                TaskStatus.TODO, Priority.MED, 1L, null, null);
+        when(taskService.sinResponsable()).thenReturn(List.of(sinResponsable));
+
+        mockMvc.perform(get("/tasks/unassigned"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(7))
+                .andExpect(jsonPath("$[0].assigneeId").value(nullValue()));
     }
 
     @Test
@@ -186,6 +211,15 @@ class TaskControllerTest {
     private Task tareaCon(Long id, String title, TaskStatus status, Long projectId) {
         try {
             return new Task(id, title, "desc", status, Priority.MED, projectId, 1L, null);
+        } catch (TaskValidationException e) {
+            throw new IllegalStateException("dato de prueba inválido", e);
+        }
+    }
+
+    private Task tareaConFecha(Long id, String title, LocalDate dueDate) {
+        try {
+            return new Task(id, title, "desc", TaskStatus.IN_PROGRESS,
+                    Priority.MED, 1L, 1L, dueDate);
         } catch (TaskValidationException e) {
             throw new IllegalStateException("dato de prueba inválido", e);
         }

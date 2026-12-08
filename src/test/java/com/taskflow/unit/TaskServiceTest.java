@@ -17,6 +17,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -131,6 +133,59 @@ class TaskServiceTest {
     }
 
     @Nested
+    @DisplayName("vencidas")
+    class Vencidas {
+
+        @Test
+        void vencidas_devuelveSoloLasVencidasEnOrdenDeFecha() throws TaskValidationException {
+            LocalDate ayer = LocalDate.now().minusDays(1);
+            Task masReciente = tareaConFecha(1L, "Vencida reciente", TaskStatus.IN_PROGRESS, ayer);
+            Task masAntigua = tareaConFecha(2L, "Vencida antigua", TaskStatus.TODO, ayer.minusDays(2));
+            Task done = tareaConFecha(3L, "Terminada", TaskStatus.DONE, ayer.minusDays(3));
+            Task sinFecha = tareaConFecha(4L, "Sin fecha", TaskStatus.TODO, null);
+            when(repository.findAll()).thenReturn(List.of(masReciente, done, sinFecha, masAntigua));
+
+            List<Task> resultado = service.vencidas();
+
+            assertEquals(List.of(2L, 1L), resultado.stream().map(Task::getId).toList());
+        }
+    }
+
+    @Nested
+    @DisplayName("sinResponsable")
+    class SinResponsable {
+
+        @Test
+        void sinResponsable_filtraYOrdenaPorFechaConLasSinFechaAlFinal()
+                throws TaskValidationException {
+            LocalDate hoy = LocalDate.now();
+            Task sinResponsableDiezDias = new Task(1L, "Sin responsable diez días", "desc",
+                    TaskStatus.TODO, Priority.MED, PROYECTO, null, hoy.plusDays(10));
+            Task conResponsable = new Task(2L, "Con responsable", "desc",
+                    TaskStatus.IN_PROGRESS, Priority.MED, PROYECTO, 5L, hoy.plusDays(1));
+            Task sinResponsableSinFecha = new Task(3L, "Sin responsable sin fecha", "desc",
+                    TaskStatus.DONE, Priority.MED, PROYECTO, null, null);
+            Task sinResponsableDosDias = new Task(4L, "Sin responsable dos días", "desc",
+                    TaskStatus.IN_PROGRESS, Priority.MED, PROYECTO, null, hoy.plusDays(2));
+            when(repository.findAll()).thenReturn(List.of(
+                    sinResponsableDiezDias, conResponsable, sinResponsableSinFecha, sinResponsableDosDias));
+
+            List<Task> resultado = service.sinResponsable();
+
+            assertEquals(List.of(4L, 1L, 3L), resultado.stream().map(Task::getId).toList());
+        }
+
+        @Test
+        void sinResponsable_soloConTareasAsignadas_devuelveListaVacia() {
+            when(repository.findAll()).thenReturn(List.of(
+                    tarea(1L, "Primera asignada", 5L),
+                    tarea(2L, "Segunda asignada", 6L)));
+
+            assertEquals(List.of(), service.sinResponsable());
+        }
+    }
+
+    @Nested
     @DisplayName("eliminar")
     class Eliminar {
 
@@ -162,5 +217,10 @@ class TaskServiceTest {
         } catch (TaskValidationException e) {
             throw new IllegalStateException("dato de prueba inválido", e);
         }
+    }
+
+    private Task tareaConFecha(Long id, String title, TaskStatus status, LocalDate dueDate)
+            throws TaskValidationException {
+        return new Task(id, title, "desc", status, Priority.MED, PROYECTO, 5L, dueDate);
     }
 }
