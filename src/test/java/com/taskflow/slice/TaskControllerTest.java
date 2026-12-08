@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.hamcrest.Matchers.matchesPattern;
+import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -100,6 +101,18 @@ class TaskControllerTest {
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].title").value("Vencida antigua"))
                 .andExpect(jsonPath("$[1].title").value("Vencida reciente"));
+    }
+
+    @Test
+    void getUnassignedTasks_retorna200ConIdYAssigneeNulo() throws Exception {
+        Task sinResponsable = new Task(7L, "Tarea sin responsable", "desc",
+                TaskStatus.TODO, Priority.MED, 1L, null, null);
+        when(taskService.sinResponsable()).thenReturn(List.of(sinResponsable));
+
+        mockMvc.perform(get("/tasks/unassigned"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(7))
+                .andExpect(jsonPath("$[0].assigneeId").value(nullValue()));
     }
 
     @Test
