@@ -90,26 +90,31 @@ class TaskControllerTest {
                 .andExpect(jsonPath("$[0].title").value("Primera"));
     }
 
+    // ==================== Listados de vencidas y sin responsable ====================
+    // La lista la fija el mock: aquí se prueba que la RUTA llega al método nuevo (200, no el 400 de
+    // /tasks/{id}) y que el JSON trae los campos del TaskResponse. El orden se prueba en TaskServiceTest.
+
     @Test
-    void getOverdueTasks_retorna200ConIdYTitleDeLasTareasDelServicio() throws Exception {
+    void getOverdue_retorna200ConLasTareasDelServicio() throws Exception {
         when(taskService.vencidas()).thenReturn(List.of(
-                tareaConFecha(2L, "Tarea vencida", LocalDate.now().minusDays(3))));
+                tareaConFecha(7L, "Corregir bug de fechas", 2L, LocalDate.now().minusDays(1))));
 
         mockMvc.perform(get("/tasks/overdue"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(2))
-                .andExpect(jsonPath("$[0].title").value("Tarea vencida"));
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(7))
+                .andExpect(jsonPath("$[0].title").value("Corregir bug de fechas"));
     }
 
     @Test
-    void getUnassignedTasks_retorna200ConIdYAssigneeNulo() throws Exception {
-        Task sinResponsable = new Task(7L, "Tarea sin responsable", "desc",
-                TaskStatus.TODO, Priority.MED, 1L, null, null);
-        when(taskService.sinResponsable()).thenReturn(List.of(sinResponsable));
+    void getUnassigned_retorna200ConLasTareasDelServicio() throws Exception {
+        when(taskService.sinResponsable()).thenReturn(List.of(
+                tareaConFecha(4L, "Escribir tests MockMvc", null, LocalDate.now().plusDays(7))));
 
         mockMvc.perform(get("/tasks/unassigned"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(7))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(4))
                 .andExpect(jsonPath("$[0].assigneeId").value(nullValue()));
     }
 
@@ -208,18 +213,17 @@ class TaskControllerTest {
         return tareaCon(id, title, status, 1L);
     }
 
-    private Task tareaCon(Long id, String title, TaskStatus status, Long projectId) {
+    private Task tareaConFecha(Long id, String title, Long assigneeId, LocalDate dueDate) {
         try {
-            return new Task(id, title, "desc", status, Priority.MED, projectId, 1L, null);
+            return new Task(id, title, "desc", TaskStatus.TODO, Priority.MED, 1L, assigneeId, dueDate);
         } catch (TaskValidationException e) {
             throw new IllegalStateException("dato de prueba inválido", e);
         }
     }
 
-    private Task tareaConFecha(Long id, String title, LocalDate dueDate) {
+    private Task tareaCon(Long id, String title, TaskStatus status, Long projectId) {
         try {
-            return new Task(id, title, "desc", TaskStatus.IN_PROGRESS,
-                    Priority.MED, 1L, 1L, dueDate);
+            return new Task(id, title, "desc", status, Priority.MED, projectId, 1L, null);
         } catch (TaskValidationException e) {
             throw new IllegalStateException("dato de prueba inválido", e);
         }
