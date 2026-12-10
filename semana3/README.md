@@ -16,7 +16,11 @@
 ## 2. El pull request
 
 - **URL del PR (mergeado):** `https://github.com/PunishedHeinrich/taskflow-copilot-PunishedHeinrich/pull/5`
-- **Commit del merge en `main`:** `dc4f736 (HEAD -> main, origin/main, origin/HEAD) Merge pull request #5 from PunishedHeinrich/feature/search`
+- **Commit del merge en `main`:** `7baffb0 ec88533 (HEAD -> main, origin/main, origin/HEAD) Merge pull request #5 from PunishedHeinrich/feature/search`
+- **Comentarios de Copilot code review:** `0`
+
+- **URL del PR (mergeado):** `https://github.com/PunishedHeinrich/taskflow-copilot-PunishedHeinrich/pull/6`
+- **Commit del merge en `main`:** `fdfe6cc 49ee26a (HEAD -> main, origin/main, origin/HEAD) Merge pull request #6 from PunishedHeinrich/feature/search`
 - **Comentarios de Copilot code review:** `1`
 
 ## 3. Cómo lo hice
