@@ -2,6 +2,7 @@ package com.taskflow.mapper;
 
 import com.taskflow.dto.ProjectSummaryResponse;
 import com.taskflow.dto.ProjectResponse;
+import com.taskflow.dto.ProjectProgressResponse;
 import com.taskflow.model.Project;
 import com.taskflow.model.TaskStatus;
 
@@ -30,5 +31,12 @@ public final class ProjectMapper {
     public static ProjectSummaryResponse aResumen(Long projectId, String projectName, long totalTasks,
                                                    Map<TaskStatus, Long> byStatus, long overdue) {
         return new ProjectSummaryResponse(projectId, projectName, totalTasks, byStatus, overdue);
+    }
+
+    /** Mapea el avance calculado del proyecto a su DTO de salida. */
+    public static ProjectProgressResponse aProgreso(Project proyecto, long totalTasks, long doneTasks,
+                                                     double percentDone) {
+        return new ProjectProgressResponse(proyecto.getId(), proyecto.getName(),
+                totalTasks, doneTasks, percentDone);
     }
 }

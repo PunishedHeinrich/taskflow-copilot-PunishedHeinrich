@@ -1,10 +1,10 @@
 # Copilot CLI Session
 
 > [!NOTE]
-> - **Session ID:** `9001ca26-3dbe-4a38-b0eb-aa1ff209f8e6`  
-> - **Started:** 12/9/2026, 1:42:40 PM  
-> - **Duration:** 33s  
-> - **Exported:** 12/9/2026, 1:43:13 PM  
+> - **Session ID:** `c9ebe281-81b7-4b6c-a48b-489376fe2430`  
+> - **Started:** 12/10/2026, 6:50:06 AM  
+> - **Duration:** 27s  
+> - **Exported:** 12/10/2026, 6:50:34 AM  
 
 ---
 
@@ -20,45 +20,11 @@ MCP servers: 1 still pending (taskflow). Open /mcp for details.
 
 ### User
 
-Revisa semana3/proyecto-final.diff contra la especificación specs/search.md.
+Revisa semana3/proyecto-final.diff contra la especificación specs/progress.md.
 
 ---
 
-<sub>6s</sub>
-
-### `glob`
-
-**\*\*/semana3/proyecto-final.diff**
-
-`"**/semana3/proyecto-final.diff"`
-
-```
-.\semana3\proyecto-final.diff
-
-[cost: 0% used · $0.30 left]
-```
-
-
----
-
-<sub>6s</sub>
-
-### `glob`
-
-**\*\*/specs/search.md**
-
-`"**/specs/search.md"`
-
-```
-.\specs\search.md
-
-[cost: 0% used · $0.30 left]
-```
-
-
----
-
-<sub>7s</sub>
+<sub>4s</sub>
 
 ### `view`
 
@@ -67,67 +33,145 @@ Revisa semana3/proyecto-final.diff contra la especificación specs/search.md.
 `C:\Users\Enrique\taskflow-copilot-PunishedHeinrich\semana3\proyecto-final.diff`
 
 <details>
-<summary>200 lines</summary>
+<summary>254 lines</summary>
 
 ```diff
-diff --git a/src/main/java/com/taskflow/controller/TaskController.java b/src/main/java/com/taskflow/controller/TaskController.java
-index d7353a9..c6ed28b 100644
---- a/src/main/java/com/taskflow/controller/TaskController.java
-+++ b/src/main/java/com/taskflow/controller/TaskController.java
-@@ -72,6 +72,15 @@ public class TaskController {
-         return tareas.stream().map(TaskMapper::aResponse).toList();
-     }
- 
-+    /** GET /tasks/search — busca por fragmento de título y devuelve TaskResponse. */
-+    @Operation(summary = "Busca tareas por título",
-+            description = "Busca en todos los proyectos títulos que contienen q, sin distinguir mayúsculas.")
-+    @GetMapping("/tasks/search")
-+    public List<TaskResponse> searchTasks(@RequestParam(name = "q", required = false) String q)
-+            throws TaskValidationException {
-+        return taskService.buscarPorTitulo(q).stream().map(TaskMapper::aResponse).toList();
+diff --git a/src/main/java/com/taskflow/controller/ReportController.java b/src/main/java/com/taskflow/controller/ReportController.java
+new file mode 100644
+index 0000000..3f8bb44
+--- /dev/null
++++ b/src/main/java/com/taskflow/controller/ReportController.java
+@@ -0,0 +1,30 @@
++package com.taskflow.controller;
++
++import com.taskflow.dto.ProjectProgressResponse;
++import com.taskflow.service.ProjectService;
++import io.swagger.v3.oas.annotations.Operation;
++import io.swagger.v3.oas.annotations.tags.Tag;
++import org.springframework.web.bind.annotation.GetMapping;
++import org.springframework.web.bind.annotation.RestController;
++
++import java.util.List;
++
++/** Endpoints HTTP de reportes. */
++@RestController
++@Tag(name = "Reports", description = "Reportes de avance de los proyectos.")
++public class ReportController {
++
++    private final ProjectService projectService;
++
++    public ReportController(ProjectService projectService) {
++        this.projectService = projectService;
 +    }
 +
-     /** GET /tasks/overdue — tareas vencidas de todos los proyectos, la más vencida primero. */
-     @Operation(summary = "Lista tareas vencidas",
-             description = "Tareas con fecha pasada que no están DONE (Task.estaVencida()), por dueDate ascendente.")
-diff --git a/src/main/java/com/taskflow/service/TaskService.java b/src/main/java/com/taskflow/service/TaskService.java
-index b49a2d2..faa1dc9 100644
---- a/src/main/java/com/taskflow/service/TaskService.java
-+++ b/src/main/java/com/taskflow/service/TaskService.java
-@@ -104,6 +104,17 @@ public class TaskService {
-                 .toList();
++    /** GET /reports/progress — avance de todos los proyectos, ordenados por id. */
++    @Operation(summary = "Obtiene el avance de todos los proyectos",
++            description = "Devuelve el total de tareas, las terminadas y su porcentaje por proyecto.")
++    @GetMapping("/reports/progress")
++    public List<ProjectProgressResponse> getProgress() {
++        return projectService.progresoPorProyecto();
++    }
++}
+diff --git a/src/main/java/com/taskflow/dto/ProjectProgressResponse.java b/src/main/java/com/taskflow/dto/ProjectProgressResponse.java
+new file mode 100644
+index 0000000..50c32ea
+--- /dev/null
++++ b/src/main/java/com/taskflow/dto/ProjectProgressResponse.java
+@@ -0,0 +1,13 @@
++package com.taskflow.dto;
++
++/**
++ * Respuesta de avance de un proyecto para GET /reports/progress.
++ */
++public record ProjectProgressResponse(
++        Long projectId,
++        String projectName,
++        long totalTasks,
++        long doneTasks,
++        double percentDone
++) {
++}
+diff --git a/src/main/java/com/taskflow/mapper/ProjectMapper.java b/src/main/java/com/taskflow/mapper/ProjectMapper.java
+index bd959eb..c0b7582 100644
+--- a/src/main/java/com/taskflow/mapper/ProjectMapper.java
++++ b/src/main/java/com/taskflow/mapper/ProjectMapper.java
+@@ -2,6 +2,7 @@ package com.taskflow.mapper;
+ 
+ import com.taskflow.dto.ProjectSummaryResponse;
+ import com.taskflow.dto.ProjectResponse;
++import com.taskflow.dto.ProjectProgressResponse;
+ import com.taskflow.model.Project;
+ import com.taskflow.model.TaskStatus;
+ 
+@@ -31,4 +32,11 @@ public final class ProjectMapper {
+                                                    Map<TaskStatus, Long> byStatus, long overdue) {
+         return new ProjectSummaryResponse(projectId, projectName, totalTasks, byStatus, overdue);
+     }
++
++    /** Mapea el avance calculado del proyecto a su DTO de salida. */
++    public static ProjectProgressResponse aProgreso(Project proyecto, long totalTasks, long doneTasks,
++                                                     double percentDone) {
++        return new ProjectProgressResponse(proyecto.getId(), proyecto.getName(),
++                totalTasks, doneTasks, percentDone);
++    }
+ }
+diff --git a/src/main/java/com/taskflow/service/ProjectService.java b/src/main/java/com/taskflow/service/ProjectService.java
+index 39eac33..a2f58c7 100644
+--- a/src/main/java/com/taskflow/service/ProjectService.java
++++ b/src/main/java/com/taskflow/service/ProjectService.java
+@@ -1,6 +1,7 @@
+ package com.taskflow.service;
+ 
+ import com.taskflow.dto.ProjectRequest;
++import com.taskflow.dto.ProjectProgressResponse;
+ import com.taskflow.dto.ProjectSummaryResponse;
+ import com.taskflow.exception.ProjectNotFoundException;
+ import com.taskflow.mapper.ProjectMapper;
+@@ -15,6 +16,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
+ import org.springframework.stereotype.Service;
+ 
+ import java.time.LocalDate;
++import java.util.Comparator;
+ import java.util.EnumMap;
+ import java.util.List;
+ import java.util.Map;
+@@ -79,6 +81,24 @@ public class ProjectService {
+                 porEstado, vencidas);
      }
  
-+    /** Busca por fragmento de título y ordena alfabéticamente (GET /tasks/search). */
-+    public List<Task> buscarPorTitulo(String q) throws TaskValidationException {
-+        String consulta = q == null ? null : q.strip();
-+        if (consulta == null || consulta.isEmpty()) {
-+            throw new TaskValidationException("El parámetro 'q' es obligatorio.");
-+        }
-+        return repository.findByTitleContainingIgnoreCase(consulta).stream()
-+                .sorted(TaskOrders.POR_TITULO)
++    /** Calcula el avance de todos los proyectos, incluidos los que no tienen tareas. */
++    public List<ProjectProgressResponse> progresoPorProyecto() {
++        return projectRepository.findAll().stream()
++                .sorted(Comparator.comparing(Project::getId))
++                .map(proyecto -> {
++                    List<Task> tareas = taskRepository.findByProjectId(proyecto.getId());
++                    long totalTasks = tareas.size();
++                    long doneTasks = tareas.stream()
++                            .filter(tarea -> tarea.getStatus() == TaskStatus.DONE)
++                            .count();
++                    double percentDone = totalTasks == 0
++                            ? 0.0
++                            : Math.round((doneTasks * 100.0 / totalTasks) * 10.0) / 10.0;
++                    return ProjectMapper.aProgreso(proyecto, totalTasks, doneTasks, percentDone);
++                })
 +                .toList();
 +    }
 +
-     /** Filtra las tareas por estado (?status=). '==' entre enums es seguro. */
-     public List<Task> porEstado(TaskStatus status) {
-         return repository.findAll().stream()
-diff --git a/src/test/java/com/taskflow/slice/BusquedaTareasControllerTest.java b/src/test/java/com/taskflow/slice/BusquedaTareasControllerTest.java
+     /**
+      * Crea un proyecto (POST): el request trae name y description; el ownerId NO es una constante
+      * — se resuelve del USERNAME AUTENTICADO (el que puso el JWT en el
+diff --git a/src/test/java/com/taskflow/slice/ProgresoProyectosControllerTest.java b/src/test/java/com/taskflow/slice/ProgresoProyectosControllerTest.java
 new file mode 100644
-index 0000000..c28a3ff
+index 0000000..73b4f5b
 --- /dev/null
-+++ b/src/test/java/com/taskflow/slice/BusquedaTareasControllerTest.java
-@@ -0,0 +1,72 @@
++++ b/src/test/java/com/taskflow/slice/ProgresoProyectosControllerTest.java
+@@ -0,0 +1,54 @@
 +package com.taskflow.slice;
 +
-+import com.taskflow.controller.TaskController;
-+import com.taskflow.exception.TaskValidationException;
-+import com.taskflow.model.Priority;
-+import com.taskflow.model.Task;
-+import com.taskflow.model.TaskStatus;
++import com.taskflow.controller.ReportController;
++import com.taskflow.dto.ProjectProgressResponse;
 +import com.taskflow.security.JwtAuthenticationFilter;
 +import com.taskflow.service.ProjectService;
-+import com.taskflow.service.TaskService;
 +import org.junit.jupiter.api.Test;
 +import org.springframework.beans.factory.annotation.Autowired;
 +import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -142,15 +186,13 @@ index 0000000..c28a3ff
 +import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 +import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 +
-+@WebMvcTest(TaskController.class)
++/** Slice web de GET /reports/progress. */
++@WebMvcTest(ReportController.class)
 +@AutoConfigureMockMvc(addFilters = false)
-+class BusquedaTareasControllerTest {
++class ProgresoProyectosControllerTest {
 +
 +    @Autowired
 +    private MockMvc mockMvc;
-+
-+    @MockitoBean
-+    private TaskService taskService;
 +
 +    @MockitoBean
 +    private ProjectService projectService;
@@ -159,51 +201,43 @@ index 0000000..c28a3ff
 +    private JwtAuthenticationFilter jwtAuthenticationFilter;
 +
 +    @Test
-+    void buscarTareas_conCoincidencias_devuelve200ConIdsYTitulosEnOrden() throws Exception {
-+        when(taskService.buscarPorTitulo("api")).thenReturn(List.of(
-+                tarea(9L, "Documentar la API con Swagger"),
-+                tarea(5L, "Optimizar consultas de la API")));
++    void getProgress_devuelve200ConCadaCampoDeLosDosProyectos() throws Exception {
++        when(projectService.progresoPorProyecto()).thenReturn(List.of(
++                new ProjectProgressResponse(1L, "Plataforma TaskFlow", 5, 1, 20.0),
++                new ProjectProgressResponse(2L, "App Móvil", 3, 1, 33.3)));
 +
-+        mockMvc.perform(get("/tasks/search").param("q", "api"))
++        mockMvc.perform(get("/reports/progress"))
 +                .andExpect(status().isOk())
-+                .andExpect(jsonPath("$[0].id").value(9))
-+                .andExpect(jsonPath("$[0].title").value("Documentar la API con Swagger"))
-+                .andExpect(jsonPath("$[1].id").value(5))
-+                .andExpect(jsonPath("$[1].title").value("Optimizar consultas de la API"));
-+    }
-+
-+    @Test
-+    void buscarTareas_sinParametroQ_devuelve400Uniforme() throws Exception {
-+        when(taskService.buscarPorTitulo(null))
-+                .thenThrow(new TaskValidationException("El parámetro 'q' es obligatorio."));
-+
-+        mockMvc.perform(get("/tasks/search"))
-+                .andExpect(status().isBadRequest())
-+                .andExpect(jsonPath("$.message").value("El parámetro 'q' es obligatorio."));
-+    }
-+
-+    private Task tarea(Long id, String titulo) {
-+        try {
-+            return new Task(id, titulo, "desc", TaskStatus.TODO, Priority.MED, 1L, 1L, null);
-+        } catch (TaskValidationException e) {
-+            throw new IllegalStateException("dato de prueba inválido", e);
-+        }
++                .andExpect(jsonPath("$[0].projectId").value(1))
++                .andExpect(jsonPath("$[0].projectName").value("Plataforma TaskFlow"))
++                .andExpect(jsonPath("$[0].totalTasks").value(5))
++                .andExpect(jsonPath("$[0].doneTasks").value(1))
++                .andExpect(jsonPath("$[0].percentDone").value(20.0))
++                .andExpect(jsonPath("$[1].projectId").value(2))
++                .andExpect(jsonPath("$[1].projectName").value("App Móvil"))
++                .andExpect(jsonPath("$[1].totalTasks").value(3))
++                .andExpect(jsonPath("$[1].doneTasks").value(1))
++                .andExpect(jsonPath("$[1].percentDone").value(33.3));
 +    }
 +}
-diff --git a/src/test/java/com/taskflow/unit/BusquedaTareasServiceTest.java b/src/test/java/com/taskflow/unit/BusquedaTareasServiceTest.java
+diff --git a/src/test/java/com/taskflow/unit/ProgresoProyectosServiceTest.java b/src/test/java/com/taskflow/unit/ProgresoProyectosServiceTest.java
 new file mode 100644
-index 0000000..a5c0e87
+index 0000000..db06681
 --- /dev/null
-+++ b/src/test/java/com/taskflow/unit/BusquedaTareasServiceTest.java
-@@ -0,0 +1,75 @@
++++ b/src/test/java/com/taskflow/unit/ProgresoProyectosServiceTest.java
+@@ -0,0 +1,68 @@
 +package com.taskflow.unit;
 +
++import com.taskflow.dto.ProjectProgressResponse;
 +import com.taskflow.exception.TaskValidationException;
 +import com.taskflow.model.Priority;
++import com.taskflow.model.Project;
 +import com.taskflow.model.Task;
 +import com.taskflow.model.TaskStatus;
++import com.taskflow.repository.ProjectRepository;
 +import com.taskflow.repository.TaskRepository;
-+import com.taskflow.service.TaskService;
++import com.taskflow.repository.UserRepository;
++import com.taskflow.service.ProjectService;
 +import org.junit.jupiter.api.Test;
 +import org.junit.jupiter.api.extension.ExtendWith;
 +import org.mockito.InjectMocks;
@@ -213,62 +247,51 @@ index 0000000..a5c0e87
 +import java.util.List;
 +
 +import static org.junit.jupiter.api.Assertions.assertEquals;
-+import static org.junit.jupiter.api.Assertions.assertThrows;
-+import static org.mockito.Mockito.never;
-+import static org.mockito.Mockito.verify;
 +import static org.mockito.Mockito.when;
 +
++/** Unit del cálculo de avance de proyectos, sin contexto Spring. */
 +@ExtendWith(MockitoExtension.class)
-+class BusquedaTareasServiceTest {
++class ProgresoProyectosServiceTest {
 +
 +    @Mock
-+    private TaskRepository repository;
++    private ProjectRepository projectRepository;
++
++    @Mock
++    private TaskRepository taskRepository;
++
++    @Mock
++    private UserRepository userRepository;
 +
 +    @InjectMocks
-+    private TaskService service;
++    private ProjectService service;
 +
 +    @Test
-+    void buscarPorTitulo_ordenaPorTituloIgnorandoMayusculas() throws TaskValidationException {
-+        Task optimizar = tarea(5L, "Optimizar consultas de la API");
-+        Task documentar = tarea(9L, "Documentar la API con Swagger");
-+        when(repository.findByTitleContainingIgnoreCase("api"))
-+                .thenReturn(List.of(optimizar, documentar));
++    void progresoPorProyecto_cuentaRedondeaYOrdena() throws TaskValidationException {
++        Project proyecto1 = new Project(1L, "Plataforma TaskFlow", "d", 1L, null);
++        Project proyecto2 = new Project(2L, "App Móvil", "d", 1L, null);
++        Project proyecto3 = new Project(3L, "Migración Legacy", "d", 1L, null);
++        when(projectRepository.findAll()).thenReturn(List.of(proyecto3, proyecto1, proyecto2));
++        when(taskRepository.findByProjectId(1L)).thenReturn(List.of(
++                tarea(1L, 1L, TaskStatus.DONE),
++                tarea(2L, 1L, TaskStatus.TODO),
++                tarea(3L, 1L, TaskStatus.TODO),
++                tarea(4L, 1L, TaskStatus.IN_PROGRESS),
++                tarea(5L, 1L, TaskStatus.TODO)));
++        when(taskRepository.findByProjectId(2L)).thenReturn(List.of(
++                tarea(6L, 2L, TaskStatus.DONE),
++                tarea(7L, 2L, TaskStatus.TODO),
++                tarea(8L, 2L, TaskStatus.IN_PROGRESS)));
++        when(taskRepository.findByProjectId(3L)).thenReturn(List.of());
 +
-+        List<Task> resultado = service.buscarPorTitulo("api");
-+
-+        assertEquals(List.of("Documentar la API con Swagger", "Optimizar consultas de la API"),
-+                resultado.stream().map(Task::getTitle).toList());
++        assertEquals(List.of(
++                new ProjectProgressResponse(1L, "Plataforma TaskFlow", 5, 1, 20.0),
++                new ProjectProgressResponse(2L, "App Móvil", 3, 1, 33.3),
++                new ProjectProgressResponse(3L, "Migración Legacy", 0, 0, 0.0)),
++                service.progresoPorProyecto());
 +    }
 +
-+    @Test
-+    void buscarPorTitulo_recortaConsultaAntesDeBuscar() throws TaskValidationException {
-+        when(repository.findByTitleContainingIgnoreCase("api")).thenReturn(List.of());
-+
-+        service.buscarPorTitulo("  api ");
-+
-+        verify(repository).findByTitleContainingIgnoreCase("api");
-+    }
-+
-+    @Test
-+    void buscarPorTitulo_consultaNula_lanzaExcepcionYNoBusca() {
-+        TaskValidationException exception = assertThrows(TaskValidationException.class,
-+                () -> service.buscarPorTitulo(null));
-+
-+        assertEquals("El parámetro 'q' es obligatorio.", exception.getMessage());
-+        verify(repository, never()).findByTitleContainingIgnoreCase(org.mockito.ArgumentMatchers.any());
-+    }
-+
-+    @Test
-+    void buscarPorTitulo_consultaEnBlanco_lanzaExcepcionYNoBusca() {
-+        TaskValidationException exception = assertThrows(TaskValidationException.class,
-+                () -> service.buscarPorTitulo("   "));
-+
-+        assertEquals("El parámetro 'q' es obligatorio.", exception.getMessage());
-+        verify(repository, never()).findByTitleContainingIgnoreCase(org.mockito.ArgumentMatchers.any());
-+    }
-+
-+    private Task tarea(Long id, String titulo) throws TaskValidationException {
-+        return new Task(id, titulo, "desc", TaskStatus.TODO, Priority.MED, 1L, 1L, null);
++    private Task tarea(Long id, Long projectId, TaskStatus status) throws TaskValidationException {
++        return new Task(id, "Tarea " + id, "d", status, Priority.MED, projectId, 1L, null);
 +    }
 +}
 
@@ -281,102 +304,112 @@ index 0000000..a5c0e87
 
 ---
 
-<sub>7s</sub>
+<sub>4s</sub>
 
 ### `view`
 
-**view the file at C:\\Users\\Enrique\\taskflow-copilot-PunishedHeinrich\\specs\\search.md.**
+**view the file at C:\\Users\\Enrique\\taskflow-copilot-PunishedHeinrich\\specs\\progress.md.**
 
-`C:\Users\Enrique\taskflow-copilot-PunishedHeinrich\specs\search.md`
+`C:\Users\Enrique\taskflow-copilot-PunishedHeinrich\specs\progress.md`
 
 <details>
-<summary>70 lines</summary>
+<summary>78 lines</summary>
 
 ````
-# Especificación — `GET /tasks/search?q=`
+# Especificación — `GET /reports/progress`
 
 ## Qué
 
-Un endpoint que busca tareas por su título, en todos los proyectos, para encontrar una tarea sin
-recorrer la lista completa. «api» encuentra «Documentar la API con Swagger».
+Un reporte con el avance de **cada** proyecto: cuántas tareas tiene, cuántas están terminadas y qué
+porcentaje representan. Sirve para una pantalla de «cómo vamos» sin pedir las tareas proyecto por
+proyecto.
 
 ```
-GET /tasks/search?q=api
+GET /reports/progress
 Authorization: Bearer <token>
 ```
 
+## Respuesta 200
+
+```json
+[
+  { "projectId": 1, "projectName": "Plataforma TaskFlow", "totalTasks": 5, "doneTasks": 1, "percentDone": 20.0 },
+  { "projectId": 2, "projectName": "App Móvil",           "totalTasks": 4, "doneTasks": 1, "percentDone": 25.0 },
+  { "projectId": 3, "projectName": "Migración Legacy",    "totalTasks": 0, "doneTasks": 0, "percentDone": 0.0 }
+]
+```
+
+| Campo | Tipo | Qué es |
+|---|---|---|
+| `projectId` | número | el `id` del proyecto |
+| `projectName` | texto | el `name` del proyecto |
+| `totalTasks` | número | cuántas tareas tiene el proyecto |
+| `doneTasks` | número | cuántas de esas están en `DONE` |
+| `percentDone` | número decimal | `doneTasks` entre `totalTasks`, por 100, redondeado a **un decimal** |
+
 ## Reglas
 
-1. Coincide toda tarea cuyo `title` **contiene** `q`, sin distinguir mayúsculas de minúsculas. La
-   consulta ya existe en el repositorio: `TaskRepository.findByTitleContainingIgnoreCase(String)`.
-   Úsala; no escribas SQL, `@Query` ni un filtro sobre `findAll()`.
-2. Antes de buscar, `q` se recorta con `strip()`: `"  api "` busca `"api"`.
-3. `q` es obligatorio. Si falta, o si después de recortarlo queda vacío, responde **`400`** con el
-   `ErrorResponse` uniforme de siempre y el mensaje `El parámetro 'q' es obligatorio.`. Para eso el
-   servicio lanza `TaskValidationException`, que el `GlobalExceptionHandler` ya convierte en 400.
-4. Orden: alfabético por título, con el comparador que ya existe, `TaskOrders.POR_TITULO`.
-5. Respuesta: `200` con una lista de `TaskResponse` (el mismo DTO que `GET /tasks`, con el mapper que
-   ya existe, `TaskMapper.aResponse`). Si nada coincide, `200` con `[]`.
-6. Seguridad: igual que el resto de `/tasks` (sin token → `401`). No cambies `SecurityConfig`.
+1. Aparecen **todos** los proyectos, también los que no tienen tareas.
+2. Proyecto sin tareas: `totalTasks` 0, `doneTasks` 0 y `percentDone` **`0.0`**. Nunca `NaN` ni un
+   error por dividir entre cero.
+3. El porcentaje se calcula en decimal **antes** de dividir (`doneTasks * 100.0 / totalTasks`) y se
+   redondea a un decimal: 1 de 3 → `33.3`; 2 de 3 → `66.7`; 1 de 8 → `12.5`. Es la trampa `long/long`
+   que ya documenta `ReportService.porcentajeCompletadas()`: con división entera, 1 de 4 da `0`.
+4. Orden: por `projectId` ascendente, aunque el repositorio los devuelva en otro orden.
+5. Seguridad: cualquier usuario autenticado puede pedirlo (sin token → `401`). No cambies
+   `SecurityConfig`.
 
 ## Dónde
 
-- **Sin DTO ni mapper nuevos**: la respuesta es una lista del `TaskResponse` que ya existe.
-- Método nuevo en `TaskService`:
-  `public List<Task> buscarPorTitulo(String q) throws TaskValidationException`.
-- Endpoint nuevo en `TaskController`: `@GetMapping("/tasks/search")`, con
-  `@RequestParam(name = "q", required = false) String q`. El `required = false` es a propósito: así
-  el «falta `q`» llega al servicio y sale con el mismo 400 uniforme que el «`q` vacío».
-- Hoy `GET /tasks/search` responde `400` con «El parámetro 'id' tiene un valor ilegible»: lo atrapa
-  `GET /tasks/{id}`. Con el endpoint nuevo, Spring prefiere la ruta literal `/tasks/search` sin
-  importar en qué orden declares los métodos. No escribas un comentario que diga lo contrario.
-
-> **Por qué no se reutiliza `ReportService.buscarPorTitulo`**, que hace casi lo mismo: habría que
-> inyectar `ReportService` en `TaskController`, y el slice `TaskControllerTest` (que no puedes tocar)
-> dejaría de arrancar. Medido: sus 10 tests fallan con `No qualifying bean of type
-> 'com.taskflow.service.ReportService'`. Es la regla «no agregues dependencias nuevas al constructor
-> de un controller que ya existe» de la skill `crear-endpoint-taskflow`.
+- DTO de salida nuevo en `com.taskflow.dto`:
+  `public record ProjectProgressResponse(Long projectId, String projectName, long totalTasks, long doneTasks, double percentDone)`,
+  con su Javadoc.
+- Mapper: método nuevo `public static ProjectProgressResponse aProgreso(Project proyecto, long totalTasks, long doneTasks, double percentDone)`
+  en `ProjectMapper`.
+- Método nuevo en `ProjectService`: `public List<ProjectProgressResponse> progresoPorProyecto()`.
+  `ProjectService` ya tiene los dos repositorios que hacen falta (`projectRepository` y
+  `taskRepository`): usa `projectRepository.findAll()` y `taskRepository.findByProjectId(Long)`.
+  **No agregues métodos a los repositorios.** La cuenta y el redondeo van aquí, no en el controller.
+- Controller **nuevo** `ReportController` en `com.taskflow.controller`, con
+  `@Tag(name = "Reports", description = …)`, `@GetMapping("/reports/progress")` y `@Operation` en
+  español. Recibe `ProjectService` por constructor. Es un controller nuevo, así que ningún slice test
+  existente lo conoce y no rompe nada.
 
 ## Tests que deben existir al terminar
 
-Los dos en **clases nuevas** (las que ya existen no se tocan):
+Los dos en **clases nuevas**:
 
-- **Unit** `src/test/java/com/taskflow/unit/BusquedaTareasServiceTest.java`, con
-  `@Mock TaskRepository` e `@InjectMocks TaskService`:
-  - el repositorio devuelve dos tareas en orden **no** alfabético y el servicio las regresa ordenadas
-    por título (el test falla si quitas el orden);
-  - `"  api "` llama al repositorio con `"api"` (`verify`);
-  - `null` y `"   "` lanzan `TaskValidationException` y el repositorio **nunca** se llama.
-- **Slice** `src/test/java/com/taskflow/slice/BusquedaTareasControllerTest.java`, con
-  `@WebMvcTest(TaskController.class)`, `@AutoConfigureMockMvc(addFilters = false)` y `@MockitoBean`
-  de `TaskService`, `ProjectService` (el constructor de `TaskController` recibe los dos) y
-  `JwtAuthenticationFilter`:
-  - `GET /tasks/search?q=api` → `200` y el JSON trae los ids y títulos que devolvió el servicio, en
-    ese orden;
-  - `GET /tasks/search` sin `q`, con el servicio lanzando `TaskValidationException` → `400` y
-    `$.message` = `El parámetro 'q' es obligatorio.`.
+- **Unit** `src/test/java/com/taskflow/unit/ProgresoProyectosServiceTest.java`, con `@Mock` de
+  `ProjectRepository`, `TaskRepository` y `UserRepository` (los tres del constructor de
+  `ProjectService`) e `@InjectMocks ProjectService`. Un caso con tres proyectos que el mock devuelve
+  en orden `3, 1, 2`:
+  - el 1 con 5 tareas y 1 `DONE` → `20.0`;
+  - el 2 con 3 tareas y 1 `DONE` → `33.3` (prueba el redondeo);
+  - el 3 sin tareas → `0.0`;
+  - y la lista sale en orden `1, 2, 3`.
+- **Slice** `src/test/java/com/taskflow/slice/ProgresoProyectosControllerTest.java`, con
+  `@WebMvcTest(ReportController.class)`, `@AutoConfigureMockMvc(addFilters = false)` y `@MockitoBean`
+  de `ProjectService` y `JwtAuthenticationFilter`. Caso: `200` y cada campo del JSON de los dos
+  primeros elementos que devuelve el mock (`$[0].projectId`, `$[0].percentDone`, `$[1].totalTasks`…).
 
 ## Resultado esperado con la semilla
 
-Con la app arrancada con el perfil `h2` y el token de `ana`:
+Con la app recién arrancada con el perfil `h2` y el token de `ana`:
 
 | Petición | Resultado |
 |---|---|
-| `GET /tasks/search?q=api` | `200`, ids `[9, 5]`: «Documentar la API con Swagger» y «Optimizar consultas de la API», en ese orden |
-| `GET /tasks/search?q=API` | lo mismo: `[9, 5]` |
-| `GET /tasks/search?q=zzz` | `200` con `[]` |
-| `GET /tasks/search?q=%20%20` | `400` con `message` = `El parámetro 'q' es obligatorio.` |
-| `GET /tasks/search` | `400` con el mismo mensaje |
-| `GET /tasks/search?q=api` sin token | `401` |
+| `GET /reports/progress` | `200` con los tres objetos del ejemplo de arriba, en ese orden |
+| `PATCH /tasks/1/status` con `{"status": "DONE"}` y luego `GET /reports/progress` | el proyecto 1 pasa a `doneTasks` 2 y `percentDone` `40.0` (la tarea 1 tiene responsable, así que el PATCH responde 200) |
+| `GET /reports/progress` sin token | `401` |
 
 ## Restricciones para el agente
 
 - No modifiques, borres ni desactives ningún test existente.
-- No toques archivos fuera de `TaskService.java`, `TaskController.java` y las dos clases de test
-  nuevas.
+- No toques archivos fuera de `ProjectProgressResponse.java` (nuevo), `ProjectMapper.java`,
+  `ProjectService.java`, `ReportController.java` (nuevo) y las dos clases de test nuevas.
 - Al terminar, `mvn -q test` tiene que pasar completo.
 
-El pull request del proyecto final lleva además `semana3/`, `.github/skills/verificar-taskflow/casos-search.ps1`
+El pull request del proyecto final lleva además `semana3/`, `.github/skills/verificar-taskflow/casos-progress.ps1`
 y una línea nueva en `verificar.ps1`. Esos archivos los agregas tú en el proceso (PF-2 a PF-7 de la guía),
 no el agente: no cuentan contra esta restricción.
 
@@ -389,316 +422,46 @@ no el agente: no cuentan contra esta restricción.
 
 ---
 
-<sub>11s</sub>
+<sub>7s</sub>
 
 ### `view`
 
-**view the file at C:\\Users\\Enrique\\taskflow-copilot-PunishedHeinrich\\src\\main\\java\\com\\taskflow\\controller\\TaskController.java.**
+**view the file at C:\\Users\\Enrique\\taskflow-copilot-PunishedHeinrich\\src\\main\\java\\com\\taskflow\\controller\\ReportController.java.**
 
-`C:\Users\Enrique\taskflow-copilot-PunishedHeinrich\src\main\java\com\taskflow\controller\TaskController.java (lines 1-120)`
+`C:\Users\Enrique\taskflow-copilot-PunishedHeinrich\src\main\java\com\taskflow\controller\ReportController.java`
 
 <details>
-<summary>110 lines</summary>
+<summary>25 lines</summary>
 
 ```
 package com.taskflow.controller;
 
-import com.taskflow.dto.TaskRequest;
-import com.taskflow.dto.TaskResponse;
-import com.taskflow.dto.TaskStatusUpdateRequest;
-import com.taskflow.exception.ProjectNotFoundException;
-import com.taskflow.exception.TaskNotFoundException;
-import com.taskflow.exception.TaskValidationException;
-import com.taskflow.mapper.TaskMapper;
-import com.taskflow.model.Priority;
-import com.taskflow.model.Task;
-import com.taskflow.model.TaskStatus;
+import com.taskflow.dto.ProjectProgressResponse;
 import com.taskflow.service.ProjectService;
-import com.taskflow.service.TaskService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.Valid;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-import java.net.URI;
 import java.util.List;
 
-/**
- * TaskController — la PUERTA HTTP de las tareas: CRUD completo, y la entidad Task NO sale por la
- * puerta: toda firma habla en DTOs (TaskRequest / TaskResponse).
- *
- * Contrato de responsabilidades: el controller traduce HTTP <-> dominio y delega. Además de
- * TaskService, inyecta ProjectService para el cableo Task↔Project (validar que el
- * proyecto exista al crear una tarea bajo su path).
- *
- * La checked TaskValidationException se declara con throws y SUBE al GlobalExceptionHandler (que la
- * mapea a 400). No se atrapa aquí porque tiene un handler global esperándola: una excepción se
- * maneja en la capa que PUEDE hacer algo con ella, y ésa es el advice.
- */
+/** Endpoints HTTP de reportes. */
 @RestController
-@Tag(name = "Tasks", description = "CRUD de tareas: crear bajo un proyecto, leer, reemplazar, cambiar estado y borrar.")
-public class TaskController {
+@Tag(name = "Reports", description = "Reportes de avance de los proyectos.")
+public class ReportController {
 
-    private final TaskService taskService;
     private final ProjectService projectService;
 
-    public TaskController(TaskService taskService, ProjectService projectService) {
-        this.taskService = taskService;
+    public ReportController(ProjectService projectService) {
         this.projectService = projectService;
     }
 
-    /** GET /tasks — todas o filtradas por ?status= / ?priority=. Devuelve TaskResponse. */
-    @Operation(summary = "Lista tareas",
-            description = "Todas las tareas, o filtradas por ?status= / ?priority=. Devuelve TaskResponse.")
-    @GetMapping("/tasks")
-    public List<TaskResponse> getTasks(
-            @RequestParam(name = "status", required = false) TaskStatus status,
-            @RequestParam(name = "priority", required = false) Priority priority) {
-        List<Task> tareas;
-        if (status != null) {
-            tareas = taskService.porEstado(status);
-        } else if (priority != null) {                 // mismo patrón que ?status=
-            tareas = taskService.porPrioridad(priority);
-        } else {
-            tareas = taskService.listar();
-        }
-        return tareas.stream().map(TaskMapper::aResponse).toList();
-    }
-
-    /** GET /tasks/search — busca por fragmento de título y devuelve TaskResponse. */
-    @Operation(summary = "Busca tareas por título",
-            description = "Busca en todos los proyectos títulos que contienen q, sin distinguir mayúsculas.")
-    @GetMapping("/tasks/search")
-    public List<TaskResponse> searchTasks(@RequestParam(name = "q", required = false) String q)
-            throws TaskValidationException {
-        return taskService.buscarPorTitulo(q).stream().map(TaskMapper::aResponse).toList();
-    }
-
-    /** GET /tasks/overdue — tareas vencidas de todos los proyectos, la más vencida primero. */
-    @Operation(summary = "Lista tareas vencidas",
-            description = "Tareas con fecha pasada que no están DONE (Task.estaVencida()), por dueDate ascendente.")
-    @GetMapping("/tasks/overdue")
-    public List<TaskResponse> getOverdueTasks() {
-        return taskService.vencidas().stream().map(TaskMapper::aResponse).toList();
-    }
-
-    /** GET /tasks/unassigned — tareas sin responsable, por dueDate ascendente y sin fecha al final. */
-    @Operation(summary = "Lista tareas sin responsable",
-            description = "Tareas con assigneeId null en cualquier estado, por dueDate ascendente; las sin fecha al final.")
-    @GetMapping("/tasks/unassigned")
-    public List<TaskResponse> getUnassignedTasks() {
-        return taskService.sinResponsable().stream().map(TaskMapper::aResponse).toList();
-    }
-
-    /** GET /tasks/{id} — 200 con TaskResponse, o 404 uniforme (orElseThrow -> advice). */
-    @Operation(summary = "Obtiene una tarea por id",
-            description = "200 con el TaskResponse; 404 uniforme si el id no existe.")
-    @GetMapping("/tasks/{id}")
-    public TaskResponse getTaskPorId(@PathVariable("id") Long id) {
-        Task task = taskService.buscarPorId(id)
-                .orElseThrow(() -> new TaskNotFoundException(id));
-        return TaskMapper.aResponse(task);
-    }
-
-    /**
-     * POST /projects/{projectId}/tasks — crea una tarea bajo un proyecto. 201 + header Location
-     * apuntando a donde el recurso SE LEE (/tasks/{id}), no a la URL de creación. @Valid dispara Bean
-     * Validation (400 si falla). Cableo: si el proyecto no existe -> 404 (ProjectNotFoundException).
-     */
-    @Operation(summary = "Crea una tarea dentro de un proyecto",
-            description = "El proyecto debe existir (404 si no). La tarea nace en estado TODO.")
-    @PostMapping("/projects/{projectId}/tasks")
-    public ResponseEntity<TaskResponse> createTask(@PathVariable("projectId") Long projectId,
-                                                   @Valid @RequestBody TaskRequest request)
-            throws TaskValidationException {
-
-[cost: 1% used · $0.30 left]
-```
-
-</details>
-
-
----
-
-<sub>11s</sub>
-
-### `view`
-
-**view the file at C:\\Users\\Enrique\\taskflow-copilot-PunishedHeinrich\\src\\main\\java\\com\\taskflow\\service\\TaskService.java.**
-
-`C:\Users\Enrique\taskflow-copilot-PunishedHeinrich\src\main\java\com\taskflow\service\TaskService.java (lines 1-170)`
-
-<details>
-<summary>143 lines</summary>
-
-```
-package com.taskflow.service;
-
-import com.taskflow.dto.TaskRequest;
-import com.taskflow.exception.TaskNotFoundException;
-import com.taskflow.exception.TaskStateException;
-import com.taskflow.exception.TaskValidationException;
-import com.taskflow.mapper.TaskMapper;
-import com.taskflow.model.Priority;
-import com.taskflow.model.Task;
-import com.taskflow.model.TaskStatus;
-import com.taskflow.repository.TaskRepository;
-import org.springframework.stereotype.Service;
-
-import java.util.List;
-import java.util.Optional;
-
-/**
- * TaskService — la capa de negocio de las tareas. Orquesta; las reglas viven en Task (título 3-120,
- * projectId obligatorio, dueDate no en el pasado al crear, no DONE sin assignee).
- *
- * Piezas clave:
- *   - crear(...) recibe el projectId del PATH (no un id fijo) y arma la entidad con el TaskMapper
- *     (que pasa por la factory Task.crear).
- *   - reemplazar (PUT), eliminar (DELETE) y cambiarStatus (PATCH); completar(...) DELEGA en
- *     cambiarStatus.
- *   - cambiarStatus TRADUCE la checked TaskValidationException que lanza setStatus a la unchecked
- *     TaskStateException -> el advice la mapea a 422. Sin tocar el dominio.
- *
- * La existencia del proyecto al crear (404) se valida en el controller (contra ProjectService): este
- * service no depende del repositorio de proyectos, y así el filtrado por proyecto vive solo en
- * ProjectService.tareasDe.
- */
-@Service
-public class TaskService {
-
-    private final TaskRepository repository;
-
-    public TaskService(TaskRepository repository) {
-        this.repository = repository;
-    }
-
-    /**
-     * Crea una tarea a partir del DTO de entrada y el projectId del PATH. El TaskMapper pasa por la
-     * factory Task.crear (status=TODO, id=null, regla "dueDate no en el pasado"); el repositorio le
-     * asigna el id en save. La checked sube al advice si el título o la fecha no cumplen (-> 400).
-     */
-    public Task crear(TaskRequest request, Long projectId) throws TaskValidationException {
-        Task nueva = TaskMapper.aEntidadNueva(request, projectId);
-        return repository.save(nueva);
-    }
-
-    /**
-     * Reemplazo COMPLETO (PUT): busca la tarea (404 si no existe), y arma una tarea rehidratada con el
-     * MISMO id, conservando status y projectId actuales; el resto viene del request. save hace upsert.
-     */
-    public Task reemplazar(Long id, TaskRequest request) throws TaskValidationException {
-        Task actual = repository.findById(id)
-                .orElseThrow(() -> new TaskNotFoundException(id));
-        Task reemplazo = TaskMapper.aReemplazo(id, actual.getStatus(), actual.getProjectId(), request);
-        return repository.save(reemplazo);
-    }
-
-    /**
-     * Elimina una tarea (DELETE): existe -> borra (204 en el controller); no existe -> TaskNotFound
-     * -> el advice responde 404. El findById previo hace explícito el "no existe" (vía Optional).
-     */
-    public void eliminar(Long id) {
-        repository.findById(id)
-                .orElseThrow(() -> new TaskNotFoundException(id));
-        repository.deleteById(id);
-    }
-
-    /**
-     * Cambia el estado (PATCH): busca la tarea (404 si no existe) y aplica setStatus, que puede lanzar
-     * la CHECKED TaskValidationException por la regla "no DONE sin assignee". La CAPTURA y la TRADUCE
-     * a la unchecked TaskStateException -> el advice la mapea a 422. El dominio (setStatus) no se toca.
-     */
-    public Task cambiarStatus(Long id, TaskStatus nuevoStatus) {
-        Task task = repository.findById(id)
-                .orElseThrow(() -> new TaskNotFoundException(id));
-        try {
-            task.setStatus(nuevoStatus);
-        } catch (TaskValidationException e) {
-            throw new TaskStateException(e.getMessage());
-        }
-        return repository.save(task);
-    }
-
-    /**
-     * Completa una tarea (la pasa a DONE). DELEGA en cambiarStatus(id, DONE): un
-     * solo camino para "cambiar de estado", que además hereda la traducción a 422.
-     */
-    public Task completar(Long id) {
-        return cambiarStatus(id, TaskStatus.DONE);
-    }
-
-    /**
-     * Lista todas las tareas ordenadas con la estrategia POR_URGENCIA (reuso LITERAL de la Strategy de
-     * TaskOrders): vencidas primero, luego prioridad HIGH->LOW, luego fecha ascendente (nulls al final).
-     */
-    public List<Task> listar() {
-        return repository.findAll().stream()
-                .sorted(TaskOrders.POR_URGENCIA)
-                .toList();
-    }
-
-    /** Busca por fragmento de título y ordena alfabéticamente (GET /tasks/search). */
-    public List<Task> buscarPorTitulo(String q) throws TaskValidationException {
-        String consulta = q == null ? null : q.strip();
-        if (consulta == null || consulta.isEmpty()) {
-            throw new TaskValidationException("El parámetro 'q' es obligatorio.");
-        }
-        return repository.findByTitleContainingIgnoreCase(consulta).stream()
-                .sorted(TaskOrders.POR_TITULO)
-                .toList();
-    }
-
-    /** Filtra las tareas por estado (?status=). '==' entre enums es seguro. */
-    public List<Task> porEstado(TaskStatus status) {
-        return repository.findAll().stream()
-                .filter(t -> t.getStatus() == status)
-                .toList();
-    }
-
-    /**
-     * Tareas vencidas de todos los proyectos (GET /tasks/overdue). La regla es la del
-     * dominio, Task.estaVencida(); el orden, TaskOrders.POR_FECHA: la más vencida primero.
-     */
-    public List<Task> vencidas() {
-        return repository.findAll().stream()
-                .filter(Task::estaVencida)
-                .sorted(TaskOrders.POR_FECHA)
-                .toList();
-    }
-
-    /**
-     * Tareas sin responsable de todos los proyectos, en cualquier estado (GET /tasks/unassigned).
-     * La regla es ReportService.SIN_ASIGNAR; el orden, TaskOrders.POR_FECHA: por fecha ascendente y las
-     * que no tienen fecha al final.
-     */
-    public List<Task> sinResponsable() {
-        return repository.findAll().stream()
-                .filter(ReportService.SIN_ASIGNAR)
-                .sorted(TaskOrders.POR_FECHA)
-                .toList();
-    }
-
-    /** Busca una tarea por id: delega en el repositorio y deja subir el Optional TAL CUAL. */
-    public Optional<Task> buscarPorId(Long id) {
-        return repository.findById(id);
-    }
-
-    /** Filtro por prioridad (?priority=): MISMO patrón que porEstado. */
-    public List<Task> porPrioridad(Priority priority) {
-        return repository.findAll().stream()
-                .filter(t -> t.getPriority() == priority)
-                .toList();
+    /** GET /reports/progress — avance de todos los proyectos, ordenados por id. */
+    @Operation(summary = "Obtiene el avance de todos los proyectos",
+            description = "Devuelve el total de tareas, las terminadas y su porcentaje por proyecto.")
+    @GetMapping("/reports/progress")
+    public List<ProjectProgressResponse> getProgress() {
+        return projectService.progresoPorProyecto();
     }
 }
 
@@ -711,28 +474,286 @@ public class TaskService {
 
 ---
 
-<sub>11s</sub>
+<sub>7s</sub>
 
 ### `view`
 
-**view the file at C:\\Users\\Enrique\\taskflow-copilot-PunishedHeinrich\\src\\test\\java\\com\\taskflow\\slice\\BusquedaTareasControllerTest.java.**
+**view the file at C:\\Users\\Enrique\\taskflow-copilot-PunishedHeinrich\\src\\main\\java\\com\\taskflow\\dto\\ProjectProgressResponse.java.**
 
-`C:\Users\Enrique\taskflow-copilot-PunishedHeinrich\src\test\java\com\taskflow\slice\BusquedaTareasControllerTest.java`
+`C:\Users\Enrique\taskflow-copilot-PunishedHeinrich\src\main\java\com\taskflow\dto\ProjectProgressResponse.java`
 
 <details>
-<summary>60 lines</summary>
+<summary>13 lines</summary>
+
+```
+package com.taskflow.dto;
+
+/**
+ * Respuesta de avance de un proyecto para GET /reports/progress.
+ */
+public record ProjectProgressResponse(
+        Long projectId,
+        String projectName,
+        long totalTasks,
+        long doneTasks,
+        double percentDone
+) {
+}
+
+
+[cost: 1% used · $0.30 left]
+```
+
+</details>
+
+
+---
+
+<sub>7s</sub>
+
+### `view`
+
+**view the file at C:\\Users\\Enrique\\taskflow-copilot-PunishedHeinrich\\src\\main\\java\\com\\taskflow\\mapper\\ProjectMapper.java.**
+
+`C:\Users\Enrique\taskflow-copilot-PunishedHeinrich\src\main\java\com\taskflow\mapper\ProjectMapper.java`
+
+<details>
+<summary>36 lines</summary>
+
+```
+package com.taskflow.mapper;
+
+import com.taskflow.dto.ProjectSummaryResponse;
+import com.taskflow.dto.ProjectResponse;
+import com.taskflow.dto.ProjectProgressResponse;
+import com.taskflow.model.Project;
+import com.taskflow.model.TaskStatus;
+
+import java.util.Map;
+
+/**
+ * ProjectMapper — puente DTO &lt;-&gt; dominio del lado Project. Estático, a mano, sin MapStruct.
+ *
+ * Mapeo trivial: la entidad guarda 'ownerId' directo (no un objeto User), así que aResponse no
+ * deriva el id desde un objeto — lee p.getOwnerId() tal cual. Cuando el
+ * dominio coincide con el contrato de salida (ProjectResponse con ownerId Long), el mapeo es una línea.
+ */
+public final class ProjectMapper {
+
+    private ProjectMapper() {
+        // no instanciable
+    }
+
+    /** Entidad -> DTO de salida. ownerId sale directo del campo (sin puente por objeto). */
+    public static ProjectResponse aResponse(Project p) {
+        return new ProjectResponse(p.getId(), p.getName(), p.getDescription(),
+                p.getOwnerId(), p.getCreatedAt());
+    }
+
+    /** Mapea el resumen calculado del proyecto a su DTO de salida. */
+    public static ProjectSummaryResponse aResumen(Long projectId, String projectName, long totalTasks,
+                                                   Map<TaskStatus, Long> byStatus, long overdue) {
+        return new ProjectSummaryResponse(projectId, projectName, totalTasks, byStatus, overdue);
+    }
+
+    /** Mapea el avance calculado del proyecto a su DTO de salida. */
+    public static ProjectProgressResponse aProgreso(Project proyecto, long totalTasks, long doneTasks,
+                                                     double percentDone) {
+        return new ProjectProgressResponse(proyecto.getId(), proyecto.getName(),
+                totalTasks, doneTasks, percentDone);
+    }
+}
+
+
+[cost: 1% used · $0.30 left]
+```
+
+</details>
+
+
+---
+
+<sub>7s</sub>
+
+### `view`
+
+**view the file at C:\\Users\\Enrique\\taskflow-copilot-PunishedHeinrich\\src\\main\\java\\com\\taskflow\\service\\ProjectService.java.**
+
+`C:\Users\Enrique\taskflow-copilot-PunishedHeinrich\src\main\java\com\taskflow\service\ProjectService.java`
+
+<details>
+<summary>128 lines</summary>
+
+```
+package com.taskflow.service;
+
+import com.taskflow.dto.ProjectRequest;
+import com.taskflow.dto.ProjectProgressResponse;
+import com.taskflow.dto.ProjectSummaryResponse;
+import com.taskflow.exception.ProjectNotFoundException;
+import com.taskflow.mapper.ProjectMapper;
+import com.taskflow.model.Project;
+import com.taskflow.model.Task;
+import com.taskflow.model.TaskStatus;
+import com.taskflow.model.User;
+import com.taskflow.repository.ProjectRepository;
+import com.taskflow.repository.TaskRepository;
+import com.taskflow.repository.UserRepository;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * ProjectService — la capa de negocio del lado Project. Cero HTTP aquí (el "no existe" se traduce con
+ * orElseThrow -> ProjectNotFoundException; el advice le pone el 404).
+ *
+ * Dos decisiones que se ven aquí:
+ *   - Project guarda un ownerId (Long), no un objeto User, así que 'crear' y 'reemplazar' manejan
+ *     ese Long. 'crear' construye con id null y la BD asigna el id (IDENTITY).
+ *   - 'tareasDe' usa la derived query taskRepository.findByProjectId(id) en vez de filtrar findAll()
+ *     con un stream: el filtro lo hace la BD.
+ */
+@Service
+public class ProjectService {
+
+    private final ProjectRepository projectRepository;
+    private final TaskRepository taskRepository;
+    private final UserRepository userRepository;   // para resolver el owner desde el username del JWT
+
+    public ProjectService(ProjectRepository projectRepository, TaskRepository taskRepository,
+                          UserRepository userRepository) {
+        this.projectRepository = projectRepository;
+        this.taskRepository = taskRepository;
+        this.userRepository = userRepository;
+    }
+
+    /** Todos los proyectos. */
+    public List<Project> listar() {
+        return projectRepository.findAll();
+    }
+
+    /** Un proyecto por id (el Optional sube tal cual: el controller decide 404 vs 200). */
+    public Optional<Project> buscarPorId(Long id) {
+        return projectRepository.findById(id);
+    }
+
+    /**
+     * Las tareas de un proyecto, con la derived query taskRepository.findByProjectId(projectId):
+     * el WHERE project_id = ? lo hace
+     * la BD (viajan solo las filas del proyecto). "no existe el proyecto" (404) lo decide el
+     * controller con buscarPorId; ESTE método, si el proyecto existe pero no tiene tareas, devuelve
+     * [] (-> 200 con []). No son lo mismo.
+     */
+    public List<Task> tareasDe(Long projectId) {
+        return taskRepository.findByProjectId(projectId);
+    }
+
+    /** Resume el total de tareas, sus estados y cuántas están vencidas. */
+    public ProjectSummaryResponse resumen(Project proyecto) {
+        List<Task> tareas = taskRepository.findByProjectId(proyecto.getId());
+        Map<TaskStatus, Long> porEstado = new EnumMap<>(TaskStatus.class);
+        for (TaskStatus estado : TaskStatus.values()) {
+            porEstado.put(estado, 0L);
+        }
+        tareas.forEach(tarea -> porEstado.merge(tarea.getStatus(), 1L, Long::sum));
+        long vencidas = tareas.stream().filter(Task::estaVencida).count();
+
+        return ProjectMapper.aResumen(proyecto.getId(), proyecto.getName(), tareas.size(),
+                porEstado, vencidas);
+    }
+
+    /** Calcula el avance de todos los proyectos, incluidos los que no tienen tareas. */
+    public List<ProjectProgressResponse> progresoPorProyecto() {
+        return projectRepository.findAll().stream()
+                .sorted(Comparator.comparing(Project::getId))
+                .map(proyecto -> {
+                    List<Task> tareas = taskRepository.findByProjectId(proyecto.getId());
+                    long totalTasks = tareas.size();
+                    long doneTasks = tareas.stream()
+                            .filter(tarea -> tarea.getStatus() == TaskStatus.DONE)
+                            .count();
+                    double percentDone = totalTasks == 0
+                            ? 0.0
+                            : Math.round((doneTasks * 100.0 / totalTasks) * 10.0) / 10.0;
+                    return ProjectMapper.aProgreso(proyecto, totalTasks, doneTasks, percentDone);
+                })
+                .toList();
+    }
+
+    /**
+     * Crea un proyecto (POST): el request trae name y description; el ownerId NO es una constante
+     * — se resuelve del USERNAME AUTENTICADO (el que puso el JWT en el
+     * Authentication). El dueño no lo decide el cliente ni una semilla: es QUIEN llama. createdAt = hoy;
+     * id == null -> la BD lo asigna (IDENTITY).
+     */
+    public Project crear(ProjectRequest request, String ownerUsername) {
+        User owner = userRepository.findByUsername(ownerUsername)
+                .orElseThrow(() -> new UsernameNotFoundException(ownerUsername));
+        Project nuevo = new Project(null, request.name(), request.description(),
+                owner.getId(), LocalDate.now());
+        return projectRepository.save(nuevo);
+    }
+
+    /**
+     * Reemplazo COMPLETO (PUT): existe -> reconstruye con el MISMO id, conservando ownerId y createdAt
+     * (el cliente no los toca); name y description vienen del request. save con id presente = update.
+     * No existe -> 404.
+     */
+    public Project reemplazar(Long id, ProjectRequest request) {
+        Project actual = projectRepository.findById(id)
+                .orElseThrow(() -> new ProjectNotFoundException(id));
+        Project reemplazo = new Project(actual.getId(), request.name(), request.description(),
+                actual.getOwnerId(), actual.getCreatedAt());
+        return projectRepository.save(reemplazo);
+    }
+
+    /**
+     * Elimina un proyecto (DELETE) con CASCADA MANUAL: borra primero sus tareas (regla "no Task sin
+     * Project" — y además la FK task.project_id lo EXIGE: borrar el proyecto con tareas colgando daría
+     * una violación de integridad) y luego el proyecto. No existe -> 404. La regla owner/ADMIN no
+     * vive aquí: la aplica el @PreAuthorize del controller antes de llegar a este método.
+     */
+    public void eliminar(Long id) {
+        projectRepository.findById(id)
+                .orElseThrow(() -> new ProjectNotFoundException(id));
+        tareasDe(id).forEach(t -> taskRepository.deleteById(t.getId()));   // cascada manual (la FK obliga el orden)
+        projectRepository.deleteById(id);
+    }
+}
+
+
+[cost: 1% used · $0.30 left]
+```
+
+</details>
+
+
+---
+
+<sub>7s</sub>
+
+### `view`
+
+**view the file at C:\\Users\\Enrique\\taskflow-copilot-PunishedHeinrich\\src\\test\\java\\com\\taskflow\\slice\\ProgresoProyectosControllerTest.java.**
+
+`C:\Users\Enrique\taskflow-copilot-PunishedHeinrich\src\test\java\com\taskflow\slice\ProgresoProyectosControllerTest.java`
+
+<details>
+<summary>46 lines</summary>
 
 ```
 package com.taskflow.slice;
 
-import com.taskflow.controller.TaskController;
-import com.taskflow.exception.TaskValidationException;
-import com.taskflow.model.Priority;
-import com.taskflow.model.Task;
-import com.taskflow.model.TaskStatus;
+import com.taskflow.controller.ReportController;
+import com.taskflow.dto.ProjectProgressResponse;
 import com.taskflow.security.JwtAuthenticationFilter;
 import com.taskflow.service.ProjectService;
-import com.taskflow.service.TaskService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -747,15 +768,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(TaskController.class)
+/** Slice web de GET /reports/progress. */
+@WebMvcTest(ReportController.class)
 @AutoConfigureMockMvc(addFilters = false)
-class BusquedaTareasControllerTest {
+class ProgresoProyectosControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
-
-    @MockitoBean
-    private TaskService taskService;
 
     @MockitoBean
     private ProjectService projectService;
@@ -764,35 +783,23 @@ class BusquedaTareasControllerTest {
     private JwtAuthenticationFilter jwtAuthenticationFilter;
 
     @Test
-    void buscarTareas_conCoincidencias_devuelve200ConIdsYTitulosEnOrden() throws Exception {
-        when(taskService.buscarPorTitulo("api")).thenReturn(List.of(
-                tarea(9L, "Documentar la API con Swagger"),
-                tarea(5L, "Optimizar consultas de la API")));
+    void getProgress_devuelve200ConCadaCampoDeLosDosProyectos() throws Exception {
+        when(projectService.progresoPorProyecto()).thenReturn(List.of(
+                new ProjectProgressResponse(1L, "Plataforma TaskFlow", 5, 1, 20.0),
+                new ProjectProgressResponse(2L, "App Móvil", 3, 1, 33.3)));
 
-        mockMvc.perform(get("/tasks/search").param("q", "api"))
+        mockMvc.perform(get("/reports/progress"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(9))
-                .andExpect(jsonPath("$[0].title").value("Documentar la API con Swagger"))
-                .andExpect(jsonPath("$[1].id").value(5))
-                .andExpect(jsonPath("$[1].title").value("Optimizar consultas de la API"));
-    }
-
-    @Test
-    void buscarTareas_sinParametroQ_devuelve400Uniforme() throws Exception {
-        when(taskService.buscarPorTitulo(null))
-                .thenThrow(new TaskValidationException("El parámetro 'q' es obligatorio."));
-
-        mockMvc.perform(get("/tasks/search"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("El parámetro 'q' es obligatorio."));
-    }
-
-    private Task tarea(Long id, String titulo) {
-        try {
-            return new Task(id, titulo, "desc", TaskStatus.TODO, Priority.MED, 1L, 1L, null);
-        } catch (TaskValidationException e) {
-            throw new IllegalStateException("dato de prueba inválido", e);
-        }
+                .andExpect(jsonPath("$[0].projectId").value(1))
+                .andExpect(jsonPath("$[0].projectName").value("Plataforma TaskFlow"))
+                .andExpect(jsonPath("$[0].totalTasks").value(5))
+                .andExpect(jsonPath("$[0].doneTasks").value(1))
+                .andExpect(jsonPath("$[0].percentDone").value(20.0))
+                .andExpect(jsonPath("$[1].projectId").value(2))
+                .andExpect(jsonPath("$[1].projectName").value("App Móvil"))
+                .andExpect(jsonPath("$[1].totalTasks").value(3))
+                .andExpect(jsonPath("$[1].doneTasks").value(1))
+                .andExpect(jsonPath("$[1].percentDone").value(33.3));
     }
 }
 
@@ -805,26 +812,30 @@ class BusquedaTareasControllerTest {
 
 ---
 
-<sub>11s</sub>
+<sub>7s</sub>
 
 ### `view`
 
-**view the file at C:\\Users\\Enrique\\taskflow-copilot-PunishedHeinrich\\src\\test\\java\\com\\taskflow\\unit\\BusquedaTareasServiceTest.java.**
+**view the file at C:\\Users\\Enrique\\taskflow-copilot-PunishedHeinrich\\src\\test\\java\\com\\taskflow\\unit\\ProgresoProyectosServiceTest.java.**
 
-`C:\Users\Enrique\taskflow-copilot-PunishedHeinrich\src\test\java\com\taskflow\unit\BusquedaTareasServiceTest.java`
+`C:\Users\Enrique\taskflow-copilot-PunishedHeinrich\src\test\java\com\taskflow\unit\ProgresoProyectosServiceTest.java`
 
 <details>
-<summary>59 lines</summary>
+<summary>58 lines</summary>
 
 ```
 package com.taskflow.unit;
 
+import com.taskflow.dto.ProjectProgressResponse;
 import com.taskflow.exception.TaskValidationException;
 import com.taskflow.model.Priority;
+import com.taskflow.model.Project;
 import com.taskflow.model.Task;
 import com.taskflow.model.TaskStatus;
+import com.taskflow.repository.ProjectRepository;
 import com.taskflow.repository.TaskRepository;
-import com.taskflow.service.TaskService;
+import com.taskflow.repository.UserRepository;
+import com.taskflow.service.ProjectService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -834,62 +845,51 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/** Unit del cálculo de avance de proyectos, sin contexto Spring. */
 @ExtendWith(MockitoExtension.class)
-class BusquedaTareasServiceTest {
+class ProgresoProyectosServiceTest {
 
     @Mock
-    private TaskRepository repository;
+    private ProjectRepository projectRepository;
+
+    @Mock
+    private TaskRepository taskRepository;
+
+    @Mock
+    private UserRepository userRepository;
 
     @InjectMocks
-    private TaskService service;
+    private ProjectService service;
 
     @Test
-    void buscarPorTitulo_ordenaPorTituloIgnorandoMayusculas() throws TaskValidationException {
-        Task optimizar = tarea(5L, "Optimizar consultas de la API");
-        Task documentar = tarea(9L, "Documentar la API con Swagger");
-        when(repository.findByTitleContainingIgnoreCase("api"))
-                .thenReturn(List.of(optimizar, documentar));
+    void progresoPorProyecto_cuentaRedondeaYOrdena() throws TaskValidationException {
+        Project proyecto1 = new Project(1L, "Plataforma TaskFlow", "d", 1L, null);
+        Project proyecto2 = new Project(2L, "App Móvil", "d", 1L, null);
+        Project proyecto3 = new Project(3L, "Migración Legacy", "d", 1L, null);
+        when(projectRepository.findAll()).thenReturn(List.of(proyecto3, proyecto1, proyecto2));
+        when(taskRepository.findByProjectId(1L)).thenReturn(List.of(
+                tarea(1L, 1L, TaskStatus.DONE),
+                tarea(2L, 1L, TaskStatus.TODO),
+                tarea(3L, 1L, TaskStatus.TODO),
+                tarea(4L, 1L, TaskStatus.IN_PROGRESS),
+                tarea(5L, 1L, TaskStatus.TODO)));
+        when(taskRepository.findByProjectId(2L)).thenReturn(List.of(
+                tarea(6L, 2L, TaskStatus.DONE),
+                tarea(7L, 2L, TaskStatus.TODO),
+                tarea(8L, 2L, TaskStatus.IN_PROGRESS)));
+        when(taskRepository.findByProjectId(3L)).thenReturn(List.of());
 
-        List<Task> resultado = service.buscarPorTitulo("api");
-
-        assertEquals(List.of("Documentar la API con Swagger", "Optimizar consultas de la API"),
-                resultado.stream().map(Task::getTitle).toList());
+        assertEquals(List.of(
+                new ProjectProgressResponse(1L, "Plataforma TaskFlow", 5, 1, 20.0),
+                new ProjectProgressResponse(2L, "App Móvil", 3, 1, 33.3),
+                new ProjectProgressResponse(3L, "Migración Legacy", 0, 0, 0.0)),
+                service.progresoPorProyecto());
     }
 
-    @Test
-    void buscarPorTitulo_recortaConsultaAntesDeBuscar() throws TaskValidationException {
-        when(repository.findByTitleContainingIgnoreCase("api")).thenReturn(List.of());
-
-        service.buscarPorTitulo("  api ");
-
-        verify(repository).findByTitleContainingIgnoreCase("api");
-    }
-
-    @Test
-    void buscarPorTitulo_consultaNula_lanzaExcepcionYNoBusca() {
-        TaskValidationException exception = assertThrows(TaskValidationException.class,
-                () -> service.buscarPorTitulo(null));
-
-        assertEquals("El parámetro 'q' es obligatorio.", exception.getMessage());
-        verify(repository, never()).findByTitleContainingIgnoreCase(org.mockito.ArgumentMatchers.any());
-    }
-
-    @Test
-    void buscarPorTitulo_consultaEnBlanco_lanzaExcepcionYNoBusca() {
-        TaskValidationException exception = assertThrows(TaskValidationException.class,
-                () -> service.buscarPorTitulo("   "));
-
-        assertEquals("El parámetro 'q' es obligatorio.", exception.getMessage());
-        verify(repository, never()).findByTitleContainingIgnoreCase(org.mockito.ArgumentMatchers.any());
-    }
-
-    private Task tarea(Long id, String titulo) throws TaskValidationException {
-        return new Task(id, titulo, "desc", TaskStatus.TODO, Priority.MED, 1L, 1L, null);
+    private Task tarea(Long id, Long projectId, TaskStatus status) throws TaskValidationException {
+        return new Task(id, "Tarea " + id, "d", status, Priority.MED, projectId, 1L, null);
     }
 }
 
@@ -902,54 +902,190 @@ class BusquedaTareasServiceTest {
 
 ---
 
-<sub>11s</sub>
+<sub>15s</sub>
 
 ### `rg`
 
-**class TaskOrders|POR\_TITULO|findByTitleContainingIgnoreCase|class ReportService|SIN\_ASIGNAR|ES\_PENDIENTE**
+**authorizeHttpRequests|anyRequest\\(|requestMatchers|SecurityFilterChain**
 
-`"class TaskOrders|POR_TITULO|findByTitleContainingIgnoreCase|class ReportService|SIN_ASIGNAR|ES_PENDIENTE" in *.java (src)`
+`"authorizeHttpRequests|anyRequest\(|requestMatchers|SecurityFilterChain" in **/*.java (src\main\java\com\taskflow)`
+
+<details>
+<summary>72 matches</summary>
+
+```
+[grep content: 62 matches across 2 file(s) under C:/Users/Enrique/taskflow-copilot-PunishedHeinrich/src/main/java/com/taskflow; delimited groups]
+
+config/SecurityConfig.java (61 match(es)):
+  21- import org.springframework.security.crypto.password.PasswordEncoder;
+  22- import org.springframework.security.web.AuthenticationEntryPoint;
+  23- import org.springframework.security.web.access.AccessDeniedHandler;
+  24: import org.springframework.security.web.SecurityFilterChain;
+  25- import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+  26- 
+  27- /**
+  28-  * SecurityConfig — la configuración de seguridad de la API. Reemplaza CADA default de
+  29-  * spring-boot-starter-security:
+  30:  *   - la SecurityFilterChain por defecto -> nuestra chain con lambda DSL (moderna: el
+  31-  *     WebSecurityConfigurerAdapter MURIÓ en Spring Security 6, los tutoriales viejos no compilan);
+  32-  *   - el usuario en memoria -> la tabla users (vía JpaUserDetailsService);
+  33-  *   - Basic Auth -> JWT stateless (nuestro JwtAuthenticationFilter).
+  47-     }
+  48- 
+  49-     /**
+  50:      * La SecurityFilterChain. ORDEN de los matchers: de lo específico a lo general, y
+  51:      * anyRequest().authenticated() SIEMPRE al final (declararlo antes de un permitAll ->
+  52-      * IllegalStateException y la app NI ARRANCA).
+  53-      */
+  54-     @Bean
+  55:     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+  56-         http
+  57-                 // CSRF deshabilitado: protege apps con SESIÓN/cookies (un atacante forja requests que
+  58-                 // viajan con tu cookie). Con token en header no hay cookie que forjar. En una app
+  61-                 // CORS ANTES que todo lo demas: sin esto, un frontend servido en otro origen
+  62-                 // (localhost:5173, :3000, :4200...) ni siquiera llega. El navegador manda primero
+  63-                 // un OPTIONS de preflight, ese OPTIONS no lleva token, cae en
+  64:                 // anyRequest().authenticated() -> 401, y el navegador cancela la peticion real.
+  65-                 // El sintoma que ve quien programa el front es un error de CORS que no menciona
+  66-                 // autenticacion por ningun lado. Con .cors(), Spring Security atiende el preflight
+  67-                 // ANTES de la cadena de autenticacion.
+  68-                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+  69:                 .authorizeHttpRequests(auth -> auth
+  70-                         // ERROR primero, y no es un detalle: cuando Spring no encuentra un handler
+  71-                         // responde 404 y REENVIA a /error. Ese reenvio vuelve a pasar por esta cadena,
+  72-                         // /error no estaba permitido, y el resultado era un 401 "No autenticado" para
+  76-                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+  77-                         // La UI estática (index.html, register.html,
+  78-                         // projects.html, project.html, help.html y sus css/js), que vive
+  79:                         // en src/main/resources/static/. Sin esta línea, anyRequest()
+  80-                         // .authenticated() devuelve 401 hasta para "/" y el navegador no
+  81-                         // llega ni a pintar el login: la UI no se puede servir desde aquí.
+  82-                         // Solo GET, y solo la raíz o rutas con extensión — el API no usa
+  83-                         // extensiones, así que no hay forma de que choquen.
+  84:                         .requestMatchers(HttpMethod.GET,
+  85-                                 "/", "/*.html", "/css/**", "/js/**", "/favicon.ico").permitAll()
+  86-                         // Público: login/registro y las herramientas de doc/consola.
+  87:                         .requestMatchers("/auth/**").permitAll()
+  88-                         // /info: metadatos del servicio (nombre + versión) — PÚBLICO para el smoke
+  89-                         // test de un despliegue (curl http://<host>:8080/info). Sin esta línea
+  90:                         // heredaría anyRequest().authenticated() -> 401 sin token, y el smoke test
+  91-                         // no podría distinguir "no desplegado" de "desplegado y pidiendo login".
+  92:                         .requestMatchers("/info").permitAll()
+  93:                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
+  94:                         .requestMatchers("/h2-console/**").permitAll()
+  95-                         // Todo lo demás exige autenticación (sin token -> 401).
+  96:                         .anyRequest().authenticated())
+  97-                 // Stateless: el servidor no guarda sesión; cada request se autoexplica con su token.
+  98-                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+  99-                 // Sin este entry point, el anónimo recibiría 403; lo forzamos a 401 JSON (la
+
+controller/InfoController.java (1 match(es)):
+  19-  * externa. Cambiarla es metadato de versión, no una feature.
+  20-  *
+  21-  * OJO seguridad: sin la línea permitAll("/info") en SecurityConfig, este endpoint hereda
+  22:  * anyRequest().authenticated() y responde 401 sin token — el curl del deploy fallaría. El test de
+  23-  * integración (200 SIN token) atrapa justo ese olvido.
+  24-  */
+  25- @RestController
+
+[cost: 1% used · $0.30 left]
+```
+
+</details>
+
+
+---
+
+<sub>15s</sub>
+
+### `rg`
+
+**porcentajeCompletadas|class ReportService|@GetMapping\\("/reports**
+
+`"porcentajeCompletadas|class ReportService|@GetMapping\("/reports" in **/*.java (src\main\java)`
+
+<details>
+<summary>25 matches</summary>
+
+```
+[grep content: 3 matches across 2 file(s) under C:/Users/Enrique/taskflow-copilot-PunishedHeinrich/src/main/java/com/taskflow; delimited groups]
+
+service/ReportService.java (2 match(es)):
+  28-  * programar contra el contrato.
+  29-  */
+  30- @Service
+  31: public class ReportService {
+  32- 
+  33-     private final TaskRepository repo;
+  34- 
+  85-      * % completadas: DONE respecto al total.
+  86-      * derived: contar en la BD (countByStatus/count), no traer todo para contarlo; ojo con la trampa long/long (* 100.0).
+  87-      */
+  88:     public double porcentajeCompletadas() {
+  89-         long total = repo.count();
+  90-         if (total == 0) {
+  91-             return 0.0;                                  // evita 0/0 = NaN
+
+controller/ReportController.java (1 match(es)):
+  23-     /** GET /reports/progress — avance de todos los proyectos, ordenados por id. */
+  24-     @Operation(summary = "Obtiene el avance de todos los proyectos",
+  25-             description = "Devuelve el total de tareas, las terminadas y su porcentaje por proyecto.")
+  26:     @GetMapping("/reports/progress")
+  27-     public List<ProjectProgressResponse> getProgress() {
+  28-         return projectService.progresoPorProyecto();
+  29-     }
+
+[cost: 1% used · $0.30 left]
+```
+
+</details>
+
+
+---
+
+<sub>15s</sub>
+
+### `rg`
+
+**reports/progress|ProjectProgressResponse|ProgresoProyectos**
+
+`"reports/progress|ProjectProgressResponse|ProgresoProyectos" in **/*.java (src\test)`
 
 <details>
 <summary>30 matches</summary>
 
 ```
-[grep content: 23 matches across 7 file(s) under C:/Users/Enrique/taskflow-copilot-PunishedHeinrich/src; delimited groups]
+[grep content: 11 matches across 2 file(s) under C:/Users/Enrique/taskflow-copilot-PunishedHeinrich/src/test/java/com/taskflow; delimited groups]
 
-test/java/com/taskflow/slice/TaskRepositoryTest.java:124:         assertThat(taskRepository.findByTitleContainingIgnoreCase("api")).hasSize(2);
+unit/ProgresoProyectosServiceTest.java (5 match(es)):
+  2- 
+  3: import com.taskflow.dto.ProjectProgressResponse;
+  4- import com.taskflow.exception.TaskValidationException;
+  25- @ExtendWith(MockitoExtension.class)
+  26: class ProgresoProyectosServiceTest {
+  27- 
+  58-         assertEquals(List.of(
+  59:                 new ProjectProgressResponse(1L, "Plataforma TaskFlow", 5, 1, 20.0),
+  60:                 new ProjectProgressResponse(2L, "App Móvil", 3, 1, 33.3),
+  61:                 new ProjectProgressResponse(3L, "Migración Legacy", 0, 0, 0.0)),
+  62-                 service.progresoPorProyecto());
 
-test/java/com/taskflow/unit/BusquedaTareasServiceTest.java (5 match(es)):
-  36:         when(repository.findByTitleContainingIgnoreCase("api"))
-  47:         when(repository.findByTitleContainingIgnoreCase("api")).thenReturn(List.of());
-  51:         verify(repository).findByTitleContainingIgnoreCase("api");
-  60:         verify(repository, never()).findByTitleContainingIgnoreCase(org.mockito.ArgumentMatchers.any());
-  69:         verify(repository, never()).findByTitleContainingIgnoreCase(org.mockito.ArgumentMatchers.any());
-
-test/java/com/taskflow/unit/ReportServiceTest.java (2 match(es)):
-  33: class ReportServiceTest {
-  66:         when(repo.findByTitleContainingIgnoreCase("api")).thenReturn(esperado);
-
-main/java/com/taskflow/service/TaskService.java (4 match(es)):
-  113:         return repository.findByTitleContainingIgnoreCase(consulta).stream()
-  114:                 .sorted(TaskOrders.POR_TITULO)
-  138:      * La regla es ReportService.SIN_ASIGNAR; el orden, TaskOrders.POR_FECHA: por fecha ascendente y las
-  143:                 .filter(ReportService.SIN_ASIGNAR)
-
-main/java/com/taskflow/service/TaskOrders.java (3 match(es)):
-  19: public final class TaskOrders {
-  33:     /** POR_TITULO — orden alfabético por título, sin distinguir mayúsculas/minúsculas. */
-  34:     public static final Comparator<Task> POR_TITULO =
-
-main/java/com/taskflow/repository/TaskRepository.java:35:     List<Task> findByTitleContainingIgnoreCase(String fragment);
-
-main/java/com/taskflow/service/ReportService.java (7 match(es)):
-  31: public class ReportService {
-  42:     public static final Predicate<Task> ES_PENDIENTE = t -> t.getStatus() != TaskStatus.DONE;
-  45:     public static final Predicate<Task> SIN_ASIGNAR = t -> t.getAssigneeId() == null;
-  78:      * derived: el LIKE lo hace la BD (findByTitleContainingIgnoreCase); viajan menos filas que traer todo y filtrar en memoria.
-  81:         return repo.findByTitleContainingIgnoreCase(q);
-  104:                 .filter(SIN_ASIGNAR.negate())
-  111:                 .filter(SIN_ASIGNAR)
+slice/ProgresoProyectosControllerTest.java (6 match(es)):
+  3- import com.taskflow.controller.ReportController;
+  4: import com.taskflow.dto.ProjectProgressResponse;
+  5- import com.taskflow.security.JwtAuthenticationFilter;
+  20- 
+  21: /** Slice web de GET /reports/progress. */
+  22- @WebMvcTest(ReportController.class)
+  23- @AutoConfigureMockMvc(addFilters = false)
+  24: class ProgresoProyectosControllerTest {
+  25- 
+  37-         when(projectService.progresoPorProyecto()).thenReturn(List.of(
+  38:                 new ProjectProgressResponse(1L, "Plataforma TaskFlow", 5, 1, 20.0),
+  39:                 new ProjectProgressResponse(2L, "App Móvil", 3, 1, 33.3)));
+  40- 
+  41:         mockMvc.perform(get("/reports/progress"))
+  42-                 .andExpect(status().isOk())
 
 [cost: 1% used · $0.30 left]
 ```
@@ -959,253 +1095,17 @@ main/java/com/taskflow/service/ReportService.java (7 match(es)):
 
 ---
 
-<sub>21s</sub>
-
-### `rg`
-
-**tasks/search|/tasks/\\{id\\}|unauthorized|401|unauthenticated|Bearer**
-
-`"tasks/search|/tasks/\{id\}|unauthorized|401|unauthenticated|Bearer" in *.java (src\test)`
-
-<details>
-<summary>32 matches</summary>
-
-```
-[grep content: 24 matches across 8 file(s) under C:/Users/Enrique/taskflow-copilot-PunishedHeinrich/src/test/java/com/taskflow; delimited groups]
-
-slice/TaskControllerTest.java (2 match(es)):
-  51:  *      donde vive, en integration/. Sin esto, el slice aplica la seguridad default de Boot y TODO da 401.
-  95:     // /tasks/{id}) y que el JSON trae los campos del TaskResponse. El orden se prueba en TaskServiceTest.
-
-slice/BusquedaTareasControllerTest.java (2 match(es)):
-  47:         mockMvc.perform(get("/tasks/search").param("q", "api"))
-  60:         mockMvc.perform(get("/tasks/search"))
-
-slice/ProjectControllerTest.java:39:  * La seguridad (owner/ADMIN en el DELETE, 401/403) NO se prueba aquí: vive en integration/SecurityRulesTest
-
-integration/AuthControllerTest.java (2 match(es)):
-  91:     void login_passwordMalo_devuelve401() throws Exception {
-  100:                 .andExpect(jsonPath("$.status").value(401));
-
-integration/InfoControllerTest.java (2 match(es)):
-  21:  * anyRequest().authenticated() y responde 401 -> el test ROJO obliga a añadir el permitAll (TDD
-  36:         // SIN header Authorization: /info debe ser público (permitAll). Si falta la regla -> 401 y el test cae.
-
-integration/FlujoCompletoE2ETest.java (2 match(es)):
-  63:         String bearer = "Bearer " + token;
-  65:         // 3) CREAR PROYECTO (con Bearer) -> extraer su id.
-
-integration/SecurityRulesTest.java (12 match(es)):
-  26:  * Cierra la tabla 401 vs 403 con evidencia (sin token 401; con token 200; luis no-owner 403; owner/admin
-  52:      * Rutas protegidas SIN token -> 401, en un solo parametrizado. Cada ruta
-  55:     @ParameterizedTest(name = "GET {0} sin token → 401")
-  57:     void rutaProtegida_sinToken_devuelve401(String ruta) throws Exception {
-  65:         mockMvc.perform(get("/projects").header("Authorization", "Bearer " + token))
-  71:         // luis (USER) no es owner del proyecto 1 (es de ana) ni ADMIN -> 403 (NO 401: la API sabe quién es).
-  73:         mockMvc.perform(delete("/projects/1").header("Authorization", "Bearer " + token))
-  80:         mockMvc.perform(delete("/projects/1").header("Authorization", "Bearer " + token))
-  87:         mockMvc.perform(delete("/projects/1").header("Authorization", "Bearer " + token))
-  93:      * JWT; el try/catch del filtro responde 401 (no 500).
-  96:     void getProjects_conTokenManipulado_devuelve401() throws Exception {
-  102:         mockMvc.perform(get("/projects").header("Authorization", "Bearer " + manipulado))
-
-integration/ProjectSummarySecurityTest.java:22:     void getResumen_sinToken_devuelve401() throws Exception {
-
-[cost: 1% used · $0.30 left]
-```
-
-</details>
-
-
----
-
-<sub>21s</sub>
-
-### `rg`
-
-**POR\_TITULO|searchTasks|buscarPorTitulo|findByTitleContainingIgnoreCase**
-
-`"POR_TITULO|searchTasks|buscarPorTitulo|findByTitleContainingIgnoreCase" in *.java (src\main\java\com\taskflow)`
-
-<details>
-<summary>13 matches</summary>
-
-```
-C:\Users\Enrique\taskflow-copilot-PunishedHeinrich\src\main\java\com\taskflow\controller\TaskController.java:79:    public List<TaskResponse> searchTasks(@RequestParam(name = "q", required = false) String q)
-C:\Users\Enrique\taskflow-copilot-PunishedHeinrich\src\main\java\com\taskflow\controller\TaskController.java:81:        return taskService.buscarPorTitulo(q).stream().map(TaskMapper::aResponse).toList();
-C:\Users\Enrique\taskflow-copilot-PunishedHeinrich\src\main\java\com\taskflow\service\TaskService.java:108:    public List<Task> buscarPorTitulo(String q) throws TaskValidationException {
-C:\Users\Enrique\taskflow-copilot-PunishedHeinrich\src\main\java\com\taskflow\service\TaskService.java:113:        return repository.findByTitleContainingIgnoreCase(consulta).stream()
-C:\Users\Enrique\taskflow-copilot-PunishedHeinrich\src\main\java\com\taskflow\service\TaskService.java:114:                .sorted(TaskOrders.POR_TITULO)
-C:\Users\Enrique\taskflow-copilot-PunishedHeinrich\src\main\java\com\taskflow\service\ReportService.java:21: *   - DERIVED: el filtro/conteo lo hace la BD y viajan menos filas (buscarPorTitulo, porcentaje...).
-C:\Users\Enrique\taskflow-copilot-PunishedHeinrich\src\main\java\com\taskflow\service\ReportService.java:78:     * derived: el LIKE lo hace la BD (findByTitleContainingIgnoreCase); viajan menos filas que traer todo y filtrar en memoria.
-C:\Users\Enrique\taskflow-copilot-PunishedHeinrich\src\main\java\com\taskflow\service\ReportService.java:80:    public List<Task> buscarPorTitulo(String q) {
-C:\Users\Enrique\taskflow-copilot-PunishedHeinrich\src\main\java\com\taskflow\service\ReportService.java:81:        return repo.findByTitleContainingIgnoreCase(q);
-C:\Users\Enrique\taskflow-copilot-PunishedHeinrich\src\main\java\com\taskflow\service\TaskOrders.java:33:    /** POR_TITULO — orden alfabético por título, sin distinguir mayúsculas/minúsculas. */
-C:\Users\Enrique\taskflow-copilot-PunishedHeinrich\src\main\java\com\taskflow\service\TaskOrders.java:34:    public static final Comparator<Task> POR_TITULO =
-C:\Users\Enrique\taskflow-copilot-PunishedHeinrich\src\main\java\com\taskflow\repository\TaskRepository.java:35:    List<Task> findByTitleContainingIgnoreCase(String fragment);
-
-[cost: 1% used · $0.30 left]
-```
-
-</details>
-
-
----
-
-<sub>23s</sub>
-
-### `view`
-
-**view the file at C:\\Users\\Enrique\\taskflow-copilot-PunishedHeinrich\\src\\test\\java\\com\\taskflow\\integration\\SecurityRulesTest.java.**
-
-`C:\Users\Enrique\taskflow-copilot-PunishedHeinrich\src\test\java\com\taskflow\integration\SecurityRulesTest.java (lines 45-68)`
-
-<details>
-<summary>22 lines</summary>
-
-```
-                        .content(body))
-                .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
-        return JsonPath.read(json, "$.token");
-    }
-
-    /**
-     * Rutas protegidas SIN token -> 401, en un solo parametrizado. Cada ruta
-     * es un test independiente en el reporte; añadir una ruta protegida = añadir un string, no un método.
-     */
-    @ParameterizedTest(name = "GET {0} sin token → 401")
-    @ValueSource(strings = {"/projects", "/tasks", "/projects/1/tasks"})
-    void rutaProtegida_sinToken_devuelve401(String ruta) throws Exception {
-        mockMvc.perform(get(ruta))
-                .andExpect(status().isUnauthorized());
-    }
-
-    @Test
-    void getProjects_conTokenDeAna_devuelve200() throws Exception {
-        String token = tokenDe("ana", "ana123");
-        mockMvc.perform(get("/projects").header("Authorization", "Bearer " + token))
-                .andExpect(status().isOk());
-    }
-
-
-[cost: 1% used · $0.30 left]
-```
-
-</details>
-
-
----
-
-<sub>23s</sub>
-
-### `view`
-
-**view the file at C:\\Users\\Enrique\\taskflow-copilot-PunishedHeinrich\\src\\main\\java\\com\\taskflow\\service\\TaskOrders.java.**
-
-`C:\Users\Enrique\taskflow-copilot-PunishedHeinrich\src\main\java\com\taskflow\service\TaskOrders.java (lines 25-42)`
-
-<details>
-<summary>17 lines</summary>
-
-```
-    /**
-     * POR_FECHA — la estrategia básica: dueDate ascendente, con las tareas SIN fecha
-     * (dueDate null) al FINAL. nullsLast evita el NullPointerException al comparar una fecha null.
-     */
-    public static final Comparator<Task> POR_FECHA =
-            Comparator.comparing(Task::getDueDate,
-                    Comparator.nullsLast(Comparator.naturalOrder()));
-
-    /** POR_TITULO — orden alfabético por título, sin distinguir mayúsculas/minúsculas. */
-    public static final Comparator<Task> POR_TITULO =
-            Comparator.comparing(Task::getTitle, String.CASE_INSENSITIVE_ORDER);
-
-    /**
-     * POR_URGENCIA — la estrategia compuesta, encadenando comparing/thenComparing:
-     *   1) las VENCIDAS primero (estaVencida() == true antes que false),
-     *   2) a igualdad, prioridad de mayor a menor (HIGH -> MED -> LOW),
-     *   3) a igualdad, dueDate ascendente con las sin fecha al final.
-     *
-
-[cost: 1% used · $0.30 left]
-```
-
-</details>
-
-
----
-
-<sub>23s</sub>
-
-### `view`
-
-**view the file at C:\\Users\\Enrique\\taskflow-copilot-PunishedHeinrich\\src\\test\\java\\com\\taskflow\\slice\\TaskRepositoryTest.java.**
-
-`C:\Users\Enrique\taskflow-copilot-PunishedHeinrich\src\test\java\com\taskflow\slice\TaskRepositoryTest.java (lines 110-130)`
-
-<details>
-<summary>17 lines</summary>
-
-```
-        List<Task> resultado = taskRepository.findByAssigneeIdAndStatus(5L, TaskStatus.TODO);
-
-        assertThat(resultado).hasSize(1);
-        assertThat(resultado.get(0).getTitle()).isEqualTo("De 5, TODO");
-    }
-
-    @Test
-    void countByStatus_yTituloContaining() throws TaskValidationException {
-        Long pid = nuevoProyecto("Proyecto D");
-        persistirTarea("Documentar la API", TaskStatus.TODO, Priority.HIGH, pid, 1L, null);
-        persistirTarea("api gateway", TaskStatus.TODO, Priority.LOW, pid, 1L, null);
-        persistirTarea("Sin coincidencia", TaskStatus.DONE, Priority.MED, pid, 1L, null);
-
-        assertThat(taskRepository.countByStatus(TaskStatus.TODO)).isEqualTo(2);
-        assertThat(taskRepository.findByTitleContainingIgnoreCase("api")).hasSize(2);
-    }
-
-    // ==================== flush/clear, @Sql, @EnumSource ====================
-
-    /**
-     * La regla del mapeo: flush()+clear() ANTES de leer. persistFlushFind deja el objeto en el
-
-[cost: 1% used · $0.30 left]
-```
-
-</details>
-
-
----
-
-<sub>28s</sub>
-
-### `rg`
-
-**buscarTareas\_conCoincidencias|buscarTareas\_sinParametroQ|ValueSource\\(strings**
-
-`"buscarTareas_conCoincidencias|buscarTareas_sinParametroQ|ValueSource\(strings" in *.java (src\test\java\com\taskflow\slice\BusquedaTareasControllerTest.java, src\test\java\com\taskflow\integration\SecurityRulesTest.java)`
-
-```
-C:\Users\Enrique\taskflow-copilot-PunishedHeinrich\src\test\java\com\taskflow\integration\SecurityRulesTest.java:56:    @ValueSource(strings = {"/projects", "/tasks", "/projects/1/tasks"})
-C:\Users\Enrique\taskflow-copilot-PunishedHeinrich\src\test\java\com\taskflow\slice\BusquedaTareasControllerTest.java:42:    void buscarTareas_conCoincidencias_devuelve200ConIdsYTitulosEnOrden() throws Exception {
-C:\Users\Enrique\taskflow-copilot-PunishedHeinrich\src\test\java\com\taskflow\slice\BusquedaTareasControllerTest.java:56:    void buscarTareas_sinParametroQ_devuelve400Uniforme() throws Exception {
-
-[cost: 2% used · $0.30 left]
-```
-
-
----
-
-<sub>33s</sub>
+<sub>27s</sub>
 
 ### Copilot
 
 | # | Gravedad | Archivo:línea | Punto de la checklist | Qué pasa | Qué harías |
 |---|---|---|---|---|---|
-| 1 | Sugerencia | `BusquedaTareasControllerTest.java:42-63`; `SecurityRulesTest.java:56` | Tests que prueban algo | Los tests nuevos cubren coincidencias en minúsculas y `q` ausente. No comprueban `q=API`, resultados vacíos, `q` en blanco mediante HTTP ni que `/tasks/search` sin token devuelva 401; esa ruta tampoco está en la lista de `SecurityRulesTest`. | Añadir esos casos para cubrir la tabla de resultados esperados. |
+| 1 | Sugerencia | `ProgresoProyectosControllerTest.java:23,41` | 7. Tests | El slice desactiva los filtros y simula el servicio; no prueba la autenticación ni la respuesta después del `PATCH` indicada en la especificación. | Añadir una prueba de seguridad y una comprobación de avance tras actualizar una tarea, si esos escenarios deben quedar cubiertos por tests automatizados. |
 
-**Casos sin test:** búsqueda con mayúsculas (`API`), sin coincidencias (`[]`), `q` en blanco con respuesta HTTP 400 y búsqueda sin token (401).
+El alcance coincide con los archivos permitidos; no se modifican tests existentes. El contrato, el cálculo y el orden coinciden con la especificación. La ruta sí queda protegida por la regla existente `anyRequest().authenticated()` en `SecurityConfig`.
+
+**Casos sin test:** `401` sin token; respuesta contra los datos reales de la semilla; cambiar la tarea 1 a `DONE` y comprobar que el avance pasa a `2` tareas terminadas y `40.0%`.
 
 Veredicto: APROBADO
 
